@@ -26,15 +26,17 @@ jobs:
         shell: bash
         working-directory: dolphin
         run: git apply --whitespace=nowarn ../kc/patches/kiings-court-netplay.patch
-      - uses: microsoft/setup-msbuild@v2
+      - name: Configure
+        working-directory: dolphin
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DENABLE_TESTS=OFF -DENABLE_AUTOUPDATE=OFF -DENABLE_ANALYTICS=OFF -DUSE_SYSTEM_LIBS=OFF
       - name: Build
         working-directory: dolphin
-        run: msbuild Source\dolphin-emu.sln /m /p:Configuration=Release /p:Platform=x64 /v:minimal
+        run: cmake --build build --config Release --parallel 4
       - name: Collect
         shell: bash
         run: |
           mkdir -p out
-          cp -r dolphin/Binary/x64/* out/
+          cp -r dolphin/build/Binary/x64/* out/ || cp -r dolphin/Binary/x64/* out/
           touch out/portable.txt
       - uses: actions/upload-artifact@v4
         with:
