@@ -36,7 +36,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
-          cp -r dolphin/build/Binary/x64/* out/ || cp -r dolphin/Binary/x64/* out/
+          cp -r dolphin/build/Binaries/* out/
           touch out/portable.txt
       - uses: actions/upload-artifact@v4
         with:
