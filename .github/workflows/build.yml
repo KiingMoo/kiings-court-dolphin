@@ -1,0 +1,81 @@
+name: Build Kiing's Court Dolphin
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["patches/**", ".github/workflows/**"]
+
+env:
+  DOLPHIN_REF: "2609b"
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kc
+      - uses: actions/checkout@v4
+        with:
+          repository: dolphin-emu/dolphin
+          ref: ${{ env.DOLPHIN_REF }}
+          submodules: recursive
+          path: dolphin
+      - name: Apply Kiing's Court patch
+        shell: bash
+        working-directory: dolphin
+        run: git apply --whitespace=nowarn ../kc/patches/kiings-court-netplay.patch
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build
+        working-directory: dolphin
+        run: msbuild Source\dolphin-emu.sln /m /p:Configuration=Release /p:Platform=x64 /v:minimal
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p out
+          cp -r dolphin/Binary/x64/* out/
+          touch out/portable.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kiings-court-dolphin-windows-x64
+          path: out
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kc
+      - uses: actions/checkout@v4
+        with:
+          repository: dolphin-emu/dolphin
+          ref: ${{ env.DOLPHIN_REF }}
+          submodules: recursive
+          path: dolphin
+      - name: Apply Kiing's Court patch
+        working-directory: dolphin
+        run: git apply --whitespace=nowarn ../kc/patches/kiings-court-netplay.patch
+      - name: Dependencies
+        run: brew install cmake ninja pkgconf qt@6 sdl2 libusb ffmpeg || true
+      - name: Configure
+        working-directory: dolphin
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix qt@6)" \
+            -DENABLE_AUTOUPDATE=OFF -DENABLE_ANALYTICS=OFF -DENABLE_TESTS=OFF
+      - name: Build
+        working-directory: dolphin
+        run: cmake --build build -j 4
+      - name: Bundle
+        working-directory: dolphin
+        run: |
+          APP=$(find build -name Dolphin.app -maxdepth 4 | head -1)
+          "$(brew --prefix qt@6)/bin/macdeployqt" "$APP" || true
+          codesign --force --deep -s - "$APP"
+          mkdir -p ../out && cp -R "$APP" ../out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kiings-court-dolphin-macos-arm64
+          path: out

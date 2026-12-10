@@ -1,0 +1,155 @@
+diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWindow.cpp
+--- a/Source/Core/DolphinQt/MainWindow.cpp	2026-12-10 18:10:58.541620665 +0000
++++ b/Source/Core/DolphinQt/MainWindow.cpp	2026-12-10 18:10:58.611349177 +0000
+@@ -14,10 +14,14 @@
+ #include <QIcon>
+ #include <QMimeData>
+ #include <QStackedWidget>
++#include <QTimer>
+ #include <QStyleHints>
+ #include <QVBoxLayout>
+ #include <QWindow>
+ 
++#include <cstdlib>
++#include <fstream>
++
+ #include <fmt/format.h>
+ 
+ #include <future>
+@@ -261,6 +265,10 @@
+ 
+   NetPlayInit();
+ 
++  // Kiing's Court: start hosting/joining NetPlay on our own when the launcher asks for it.
++  if (std::getenv("KC_NETPLAY") != nullptr)
++    QTimer::singleShot(1500, this, &MainWindow::KcAutoNetPlay);
++
+ #ifdef USE_RETRO_ACHIEVEMENTS
+   AchievementManager::GetInstance().Init(reinterpret_cast<void*>(winId()));
+   if (AchievementManager::GetInstance().IsHardcoreModeActive())
+@@ -1755,6 +1763,65 @@
+   return NetPlayJoin();
+ }
+ 
++// Kiing's Court: the launcher starts Dolphin with
++//   KC_NETPLAY=host|join   KC_GAME_ID=GNZE69   KC_NICK=name   KC_HOST_CODE=abcd1234 (join only)
++//   KC_NETPLAY_STATUS=<file>  (Dolphin writes "state/code/players" there for the launcher to read)
++// so nobody has to click through Dolphin's NetPlay windows.
++void MainWindow::KcAutoNetPlay()
++{
++  const char* mode_env = std::getenv("KC_NETPLAY");
++  if (mode_env == nullptr)
++    return;
++  const std::string mode = mode_env;
++  const char* status_env = std::getenv("KC_NETPLAY_STATUS");
++  auto status = [&](const std::string& s) {
++    if (status_env == nullptr)
++      return;
++    std::ofstream f(status_env, std::ios::trunc);
++    f << "state=" << s << "\n";
++  };
++
++  static int tries = 0;
++  Config::SetBaseOrCurrent(Config::NETPLAY_TRAVERSAL_CHOICE, std::string("traversal"));
++  Config::SetBaseOrCurrent(Config::NETPLAY_USE_INDEX, false);
++  if (const char* nick = std::getenv("KC_NICK"))
++    Config::SetBaseOrCurrent(Config::NETPLAY_NICKNAME, std::string(nick));
++
++  if (mode == "join")
++  {
++    const char* code = std::getenv("KC_HOST_CODE");
++    if (code == nullptr || *code == 0)
++    {
++      status("error:no host code");
++      return;
++    }
++    Config::SetBaseOrCurrent(Config::NETPLAY_HOST_CODE, std::string(code));
++    status(NetPlayJoin() ? "joined" : "error:could not join");
++    return;
++  }
++
++  // host: wait for the game list to finish loading, then host the requested game
++  const char* gid_env = std::getenv("KC_GAME_ID");
++  const std::string gid = gid_env ? gid_env : "";
++  const auto& model = m_game_list->GetGameListModel();
++  for (int i = 0; i < model.rowCount(QModelIndex()); i++)
++  {
++    std::shared_ptr<const UICommon::GameFile> game = model.GetGameFile(i);
++    if (game && game->GetGameID() == gid)
++    {
++      status(NetPlayHost(*game) ? "hosting" : "error:could not host");
++      return;
++    }
++  }
++  if (++tries < 40)
++  {
++    status("waiting for game list");
++    QTimer::singleShot(750, this, &MainWindow::KcAutoNetPlay);
++    return;
++  }
++  status("error:game not found in Dolphin's game list");
++}
++
+ void MainWindow::NetPlayQuit()
+ {
+   Settings::Instance().ResetNetPlayClient();
+diff -ruN a/Source/Core/DolphinQt/MainWindow.h b/Source/Core/DolphinQt/MainWindow.h
+--- a/Source/Core/DolphinQt/MainWindow.h	2026-12-10 18:10:58.541776866 +0000
++++ b/Source/Core/DolphinQt/MainWindow.h	2026-12-10 18:10:58.608300546 +0000
+@@ -194,6 +194,7 @@
+ #endif  // USE_RETRO_ACHIEVEMENTS
+ 
+   void NetPlayInit();
++  void KcAutoNetPlay();  // Kiing's Court: host/join NetPlay from environment settings, no windows
+   bool NetPlayJoin();
+   bool NetPlayHost(const UICommon::GameFile& game);
+   void NetPlayQuit();
+diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
+--- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-10 18:10:58.544616067 +0000
++++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-10 18:11:05.379518990 +0000
+@@ -23,6 +23,8 @@
+ #include <QTextBrowser>
+ 
+ #include <algorithm>
++#include <cstdlib>
++#include <fstream>
+ #include <utility>
+ 
+ #ifdef HAS_LIBMGBA
+@@ -688,6 +690,11 @@
+   if (!server)
+     return;
+ 
++  // Kiing's Court: let the launcher know the host code and player count, and start the game by
++  // itself once enough players are in.
++  const char* kc_status = std::getenv("KC_NETPLAY_STATUS");
++  const char* kc_auto = std::getenv("KC_AUTOSTART_PLAYERS");
++
+   const bool is_local_ip_selected = m_room_box->currentIndex() > (m_use_traversal ? 1 : 0);
+   if (is_local_ip_selected)
+   {
+@@ -754,6 +761,24 @@
+     m_hostcode_action_button->setText(tr("Copy"));
+     m_is_copy_button_retry = false;
+   }
++
++  if (kc_status != nullptr)
++  {
++    std::ofstream f(kc_status, std::ios::trunc);
++    f << "code=" << m_hostcode_label->text().toStdString() << "\n";
++    f << "players=" << m_player_count << "\n";
++  }
++  static bool kc_started = false;
++  if (kc_auto != nullptr && !kc_started && m_player_count >= std::atoi(kc_auto) &&
++      Common::g_TraversalClient != nullptr &&
++      Common::g_TraversalClient->GetState() == Common::TraversalClient::State::Connected)
++  {
++    if (Settings::Instance().GetNetPlayServer()->RequestStartGame())
++    {
++      kc_started = true;
++      SetOptionsEnabled(false);
++    }
++  }
+ }
+ 
+ // NetPlayUI methods
