@@ -1,6 +1,6 @@
 diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWindow.cpp
 --- a/Source/Core/DolphinQt/MainWindow.cpp	2026-12-10 18:10:58.541620665 +0000
-+++ b/Source/Core/DolphinQt/MainWindow.cpp	2026-12-10 18:10:58.611349177 +0000
++++ b/Source/Core/DolphinQt/MainWindow.cpp	2026-12-10 21:36:01.313826785 +0000
 @@ -14,10 +14,14 @@
  #include <QIcon>
  #include <QMimeData>
@@ -27,12 +27,12 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  #ifdef USE_RETRO_ACHIEVEMENTS
    AchievementManager::GetInstance().Init(reinterpret_cast<void*>(winId()));
    if (AchievementManager::GetInstance().IsHardcoreModeActive())
-@@ -1755,6 +1763,65 @@
+@@ -1755,6 +1763,77 @@
    return NetPlayJoin();
  }
  
 +// Kiing's Court: the launcher starts Dolphin with
-+//   KC_NETPLAY=host|join   KC_GAME_ID=GNZE69   KC_NICK=name   KC_HOST_CODE=abcd1234 (join only)
++//   KC_NETPLAY=host|join   KC_GAME_ID=GNZE69   KC_NICK=name   KC_HOST_CODE=abcd1234 or KC_HOST_ADDR=192.168.x.y (join only)
 +//   KC_NETPLAY_STATUS=<file>  (Dolphin writes "state/code/players" there for the launcher to read)
 +// so nobody has to click through Dolphin's NetPlay windows.
 +void MainWindow::KcAutoNetPlay()
@@ -52,11 +52,23 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
 +  static int tries = 0;
 +  Config::SetBaseOrCurrent(Config::NETPLAY_TRAVERSAL_CHOICE, std::string("traversal"));
 +  Config::SetBaseOrCurrent(Config::NETPLAY_USE_INDEX, false);
++  // Same-network players cannot reach each other through the traversal server, so the host always also
++  // listens on a fixed port, and a joiner on the same network connects straight to the host's LAN address.
++  Config::SetBaseOrCurrent(Config::NETPLAY_LISTEN_PORT, static_cast<u16>(2626));
 +  if (const char* nick = std::getenv("KC_NICK"))
 +    Config::SetBaseOrCurrent(Config::NETPLAY_NICKNAME, std::string(nick));
 +
 +  if (mode == "join")
 +  {
++    const char* addr = std::getenv("KC_HOST_ADDR");
++    if (addr != nullptr && *addr != 0)
++    {
++      Config::SetBaseOrCurrent(Config::NETPLAY_TRAVERSAL_CHOICE, std::string("direct"));
++      Config::SetBaseOrCurrent(Config::NETPLAY_ADDRESS, std::string(addr));
++      Config::SetBaseOrCurrent(Config::NETPLAY_CONNECT_PORT, static_cast<u16>(2626));
++      status(NetPlayJoin() ? "joined-direct" : "error:could not join direct");
++      return;
++    }
 +    const char* code = std::getenv("KC_HOST_CODE");
 +    if (code == nullptr || *code == 0)
 +    {
