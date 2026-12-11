@@ -18,6 +18,14 @@ import (
 func tuneDolphin() {
 	installTexturePack()
 	installPadLayout()
+	// Dolphin's own game list must only show the Kiing's Court copy of the game, never the original, so starting a
+	// game from inside Dolphin (or from NetPlay) still gets every change.
+	if l := loadLast(); l != nil && l.Patched != "" {
+		if _, err := os.Stat(l.Patched); err == nil {
+			setIni(dolphinIni(), "General", "ISOPaths", "1")
+			setIni(dolphinIni(), "General", "ISOPath0", filepath.Dir(l.Patched))
+		}
+	}
 	cfg := filepath.Join(dolphinHome(), "User", "Config")
 	gfx := filepath.Join(cfg, "GFX.ini")
 	setIni(gfx, "Settings", "ShaderCompilationMode", "2")
@@ -81,29 +89,71 @@ func installTexturePack() {
 }
 
 // padLayoutVersion is bumped whenever the shipped controller layout changes.
-const padLayoutVersion = "2"
+const padLayoutVersion = "3"
 
-// installPadLayout gives every player (Windows, Mac and Linux) Kiing's exact controller layout once per layout
-// version. An existing layout is saved next to it as GCPadNew.ini.before-kc first, then left alone afterwards so a
-// player's own later changes in Dolphin are never overwritten.
+// installPadLayout gives every player (Windows, Mac and Linux) Kiing's exact controller layout. It is written when the
+// layout version changes, or whenever port 1 has no buttons mapped at all (a fresh or reset Dolphin). A layout the
+// player set up themselves stays, and any layout it replaces is saved as GCPadNew.ini.before-kc. A saved Dolphin
+// profile named "Kiings Court" is always refreshed too, so "Load" in Dolphin brings the same layout back.
 func installPadLayout() {
 	cfg := filepath.Join(dolphinHome(), "User", "Config")
-	mark := filepath.Join(cfg, "kc_pad_layout.txt")
-	if b, err := os.ReadFile(mark); err == nil && strings.TrimSpace(string(b)) == padLayoutVersion {
-		return
-	}
 	base, err := assetFS.ReadFile("assets/GCPadNew_DualSense.ini")
 	if err != nil || os.MkdirAll(cfg, 0o755) != nil {
 		return
 	}
 	want := buildAnyPadLayout(base)
+	writeKiingProfile(want)
+	mark := filepath.Join(cfg, "kc_pad_layout.txt")
 	dst := filepath.Join(cfg, "GCPadNew.ini")
-	if old, err := os.ReadFile(dst); err == nil && string(old) != string(want) {
+	old, oerr := os.ReadFile(dst)
+	if b, err := os.ReadFile(mark); err == nil && strings.TrimSpace(string(b)) == padLayoutVersion && oerr == nil && padMapped(old) {
+		return
+	}
+	if oerr == nil && padMapped(old) && string(old) != string(want) {
 		_ = os.WriteFile(dst+".before-kc", old, 0o644)
 	}
 	if os.WriteFile(dst, want, 0o644) == nil {
 		_ = os.WriteFile(mark, []byte(padLayoutVersion), 0o644)
 	}
+}
+
+// padMapped says whether port 1 has the A button mapped.
+func padMapped(ini []byte) bool {
+	in := false
+	for _, ln := range strings.Split(string(ini), "\n") {
+		ln = strings.TrimSpace(ln)
+		if strings.HasPrefix(ln, "[") {
+			in = ln == "[GCPad1]"
+			continue
+		}
+		if in && strings.HasPrefix(ln, "Buttons/A") {
+			if i := strings.Index(ln, "="); i >= 0 && strings.TrimSpace(ln[i+1:]) != "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// writeKiingProfile saves the layout as a Dolphin controller profile ("Kiings Court") that anyone can load.
+func writeKiingProfile(layout []byte) {
+	dir := filepath.Join(dolphinHome(), "User", "Config", "Profiles", "GCPad")
+	if os.MkdirAll(dir, 0o755) != nil {
+		return
+	}
+	out := []string{"[Profile]"}
+	in := false
+	for _, ln := range strings.Split(string(layout), "\n") {
+		ln = strings.TrimRight(ln, "\r")
+		if strings.HasPrefix(ln, "[") {
+			in = ln == "[GCPad1]"
+			continue
+		}
+		if in && strings.TrimSpace(ln) != "" {
+			out = append(out, ln)
+		}
+	}
+	_ = os.WriteFile(filepath.Join(dir, "Kiings Court.ini"), []byte(strings.Join(out, "\n")+"\n"), 0o644)
 }
 
 // padDevices are the controller names Dolphin reports for the common pads. Every button in the layout is written as

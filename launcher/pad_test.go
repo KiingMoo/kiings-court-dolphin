@@ -20,3 +20,13 @@ func TestAnyPadLayout(t *testing.T) {
 		t.Fatal("lines lost")
 	}
 }
+
+func TestPadMappedAndProfile(t *testing.T) {
+	if padMapped([]byte("[GCPad1]\nDevice = x\nButtons/A = \n")) {
+		t.Fatal("empty A counted as mapped")
+	}
+	b, _ := assetFS.ReadFile("assets/GCPadNew_DualSense.ini")
+	if !padMapped(buildAnyPadLayout(b)) {
+		t.Fatal("layout not mapped")
+	}
+}

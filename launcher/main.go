@@ -17,6 +17,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -26,7 +27,7 @@ var uiFS embed.FS
 //go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json assets/texpack
 var assetFS embed.FS
 
-var version = "GC 1.0 TEST 52"
+var version = "GC 1.0 TEST 53"
 var logger *log.Logger
 
 var (
@@ -102,6 +103,21 @@ func main() {
 		w.Write(b)
 	})
 	registerOffline(mux)
+	// Controls, textures and graphics are set up as soon as the launcher opens (before any game), if Dolphin is installed.
+	if _, err := os.Stat(dolphinHome()); err == nil {
+		go func() {
+			tuneDolphin()
+			defer writeSetupCheck()
+			// bring the game copy up to date (ratings, looks) now, unless a game is already running
+			if g := gameCopy(); g != "" && atomic.LoadInt32(&dolphinUp) == 0 {
+				if err := applyPicks(g); err != nil {
+					logf("startup picks: %v", err)
+				}
+			}
+		}()
+	} else {
+		go writeSetupCheck()
+	}
 	mux.HandleFunc("/api/launcher/status", func(w http.ResponseWriter, r *http.Request) { jsonOut(w, lnch.snapshot()) })
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
 		_, termsOK := os.Stat(filepath.Join(dataDir(), "terms_ok"))
