@@ -1,0 +1,18 @@
+name: publish-music-packs
+# One-off: attaches the two menu song packs to the "music-packs" release, where the launcher downloads them.
+on:
+  push:
+    branches: [music-packs-upload]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish release "music-packs"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view music-packs >/dev/null 2>&1 || gh release create music-packs --title "Music packs" --notes "Menu song packs for Kiing's Court GameCube Edition, downloaded by the launcher on request. Copyright-free: original and royalty-free songs. 2026 Mix: commercial songs that are not licensed to this project. Optional, personal use only, and the launcher asks for an agreement before it will use them."
+          gh release upload music-packs --clobber packs/copyright-free.zip packs/2026-mix.zip
