@@ -15,6 +15,7 @@ import (
 // texture pack, and the ratings inside the game copy) to the player's Downloads folder, so a problem can be read
 // from facts instead of guessed. It holds no passwords or ids.
 func writeSetupCheck() {
+	defer exportPortraitArchive()
 	var b strings.Builder
 	p := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
 	p("Kiing's Court setup check  %s", time.Now().Format("2006-01-02 15:04:05"))
@@ -100,3 +101,34 @@ func writeSetupCheck() {
 }
 
 func mustHome() string { h, _ := os.UserHomeDir(); return h }
+
+// exportPortraitArchive copies the game's own portrait archive (fe/xaports.bin) out of the player's game copy into
+// Downloads as KC_xaports.bin, once, so the face work can be matched against the real file instead of guessed.
+func exportPortraitArchive() {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return
+	}
+	out := filepath.Join(h, "Downloads", "KC_xaports.bin")
+	if st, err := os.Stat(out); err == nil && st.Size() > 1<<20 {
+		return
+	}
+	f, err := os.Open(gameCopy())
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fst, err := readFST(f)
+	if err != nil {
+		return
+	}
+	e, ok := fst["fe/xaports.bin"]
+	if !ok || e.size <= 0 || e.size > 64<<20 {
+		return
+	}
+	b := make([]byte, e.size)
+	if _, err := f.ReadAt(b, e.off); err != nil {
+		return
+	}
+	os.WriteFile(out, b, 0o644)
+}

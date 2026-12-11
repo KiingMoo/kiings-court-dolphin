@@ -54,7 +54,40 @@ func openUI(url string) {
 			}
 		}
 	}
+	if reuseSafariTab(url) {
+		return
+	}
 	exec.Command("open", url).Start()
+}
+
+// reuseSafariTab brings an already open launcher tab to the front and reloads it, and closes any
+// extra launcher tabs, so an update or restart never leaves a pile of Safari tabs behind.
+func reuseSafariTab(url string) bool {
+	script := `tell application "System Events" to set up to (exists process "Safari")
+if up is false then return "no"
+tell application "Safari"
+	set found to false
+	repeat with w in windows
+		set n to count of tabs of w
+		repeat with i from n to 1 by -1
+			set t to tab i of w
+			if (URL of t) starts with "` + asQ(url) + `" then
+				if found then
+					close t
+				else
+					set found to true
+					set URL of t to "` + asQ(url) + `"
+					set current tab of w to t
+					set index of w to 1
+				end if
+			end if
+		end repeat
+	end repeat
+	if found then activate
+	if found then return "yes" else return "no"
+end tell`
+	out, err := exec.Command("osascript", "-e", script).Output()
+	return err == nil && strings.TrimSpace(string(out)) == "yes"
 }
 
 func browse(kind string) string {
