@@ -212,5 +212,53 @@ function hide(quick){
  if(S){S.timers.forEach(clearTimeout);clearInterval(S.tipT);clearInterval(S.pollT);cancelAnimationFrame(S.raf);if(S.riser)S.riser.stop();if(S.crowd)S.crowd.stop()}
  const r=root;root=null;S=null;if(r)r.remove();
 }
-window.kcIntro={start,stage,opponentIn,joined,fail,hide,isOn:()=>!!root};
+
+/* ---------------- searching phase: plays while queued, before a rival is found ---------------- */
+function searching(me,opts){
+ hide(true);opts=opts||{};
+ root=el("div");root.id="kcIntro";root.classList.add("srch");
+ const world=el("div","in-world");world.append(el("div","in-sky"),el("div","in-mark","KIING'S COURT"),el("div","in-floor"),el("div","in-fade"),el("div","in-beam a"),el("div","in-beam b"));
+ const fx=el("canvas","in-fx");world.append(fx);
+ const ui=el("div","in-ui"),top=el("div","in-top"),logo=el("div","in-logo");logo.innerHTML="KIING'S <b>COURT</b>";
+ const mode=el("div","in-mode");mode.append(el("span",null,"FINDING A RIVAL"));
+ const leave=el("button","in-leave","Leave queue");leave.onclick=()=>{hide();opts.onLeave&&opts.onLeave()};
+ top.append(logo,mode,leave);
+ const mid=el("div","in-mid"),tl=el("div","in-team"),tr=el("div","in-team");
+ const mine=card({name:me||"YOU",rep:0,w:0,l:0,streak:0,rank:null},"l",false,"YOU");
+ tl.append(mine);
+ const rv=el("div","pc r unk");rv.append(el("span","tag","RIVAL"));
+ const bd=el("div","bd");bd.append(el("div","glow"),el("div","ring"),el("div","q","?"));
+ rv.append(bd,el("div","nm","Scouting"),el("div","lv","Searching the lobby"));
+ const rec=el("div","rec");[["--","RECORD"],["--","STREAK"],["--","RANK"]].forEach(a=>{const d=el("div");d.append(el("b",null,a[0]),el("small",null,a[1]));rec.append(d)});rv.append(rec);
+ tr.append(rv);
+ const ctr=el("div","in-center");ctr.append(el("div","in-vs","VS"));
+ const pg=el("div","in-pages");ctr.append(pg);
+ mid.append(tl,ctr,tr);
+ const bot=el("div","in-bot"),info=el("div","in-info"),stg=el("div","in-stage","Searching for a rival"),tip=el("div","in-tip");
+ const lb=el("div","lb srch-bar");lb.append(el("div","lb-fill srch-fill"),el("div","lb-gloss"));
+ info.append(stg,tip);bot.append(lb,info);
+ ui.append(top,mid,bot);
+ const cd=el("div","in-cd"),flash=el("div","in-flash");
+ root.append(world,el("div","in-vig"),ui,cd,flash);document.body.append(root);
+ S={t0:performance.now(),target:0,shown:0,tAt:performance.now(),minTime:MIN_MS,opp:false,goCb:null,cdStarted:true,ended:false,timers:[],nodes:{fill:null,pct:null,stg,tip,ui,cd,flash,fx},rows:[],tipI:Math.floor(Math.random()*TIPS.length),opts,fxp:null,crossed:0,done:false,search:true};
+ const at=(ms,fn)=>S.timers.push(setTimeout(fn,ms));
+ requestAnimationFrame(()=>root.classList.add("on"));
+ at(80,()=>snd.whoosh(true));at(260,()=>{root.classList.add("s1","s2");snd.whoosh(true);S.crowd=snd.crowd()});
+ showTip();S.tipT=setInterval(showTip,4300);
+ initFx(fx);
+ S.raf=requestAnimationFrame(function f(now){if(!S||!S.search)return;drawFx(now);S.raf=requestAnimationFrame(f)});
+ document.addEventListener("keydown",onKey);
+ /* fill in your own card from your saved record */
+ fetch("/api/online/me").then(r=>r.json()).then(m=>{if(!S||!S.search||!m)return;const w=+m.wins||+m.w||0,l=+m.losses||+m.l||0,rep=+m.rep||0;
+  const nc=card({name:me||"YOU",rep,w,l,streak:+m.streak||0,rank:m.rank||null},"l",false,"YOU");nc.style.opacity=1;nc.style.transform="rotateY(15deg) translateZ(30px)";mine.replaceWith(nc);
+  const L=lvl(rep),g=w+l;
+  const mk=(title,rows)=>{const d=el("div","pgi");d.append(el("div","pgt",title));rows.forEach(([lab,x])=>{const rw=el("div","pgr");rw.append(el("b",null,""),el("span",null,lab),el("b",null,x));d.append(rw)});pg.append(d);return d};
+  const pages=[mk("YOUR RECORD",[["WINS",String(w)],["LOSSES",String(l)],["WIN %",g?Math.round(w/g*100)+"%":"--"]]),
+   mk("YOUR STANDING",[["REP LEVEL",L.name],["REP",String(rep)],["BOARD RANK",m.rank?"#"+m.rank:"UNRANKED"]]),
+   mk("WHILE YOU WAIT",[["TIP","Run tricks first"],["GOAL","Fill Gamebreaker"],["THEN","Go up for the dunk"]])];
+  let i=0;pages[0].classList.add("on");S.timers.push(setInterval(()=>{if(!S||!S.search)return;pages[i].classList.remove("on");i=(i+1)%pages.length;pages[i].classList.add("on");snd.tick(900)},3400))}).catch(()=>{});
+}
+function searchText(t){if(!S||!S.search)return;S.nodes.stg.textContent=t}
+function isSearching(){return !!(S&&S.search)}
+window.kcIntro={start,stage,opponentIn,joined,fail,hide,searching,searchText,isSearching,isOn:()=>!!root};
 })();

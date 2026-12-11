@@ -140,3 +140,10 @@
 #kcIntro .in-sidebanner.home{background:linear-gradient(120deg,rgba(232,112,10,.92),rgba(120,50,5,.92));box-shadow:0 0 60px rgba(255,140,30,.6)}
 #kcIntro .in-sidebanner.away{background:linear-gradient(120deg,rgba(31,111,209,.92),rgba(10,40,100,.92));box-shadow:0 0 60px rgba(60,150,255,.6)}
 @keyframes sbIn{0%{opacity:0;transform:translateX(-50%) scale(.6)}10%{opacity:1;transform:translateX(-50%) scale(1.08)}16%{transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1)}}
+
+#kcIntro.srch .pc.unk .bd .q{position:relative;font:400 64px/1 var(--display,Impact,sans-serif);color:var(--tc);text-shadow:0 0 26px var(--tg);animation:inFlick .9s ease-in-out infinite alternate}
+#kcIntro.srch .pc.unk .nm{opacity:.85;animation:srchDots 1.6s steps(4,end) infinite}
+#kcIntro.srch .pc.unk .rec b{color:rgba(255,255,255,.35)}
+#kcIntro .srch-bar .srch-fill{width:34%;animation:srchSweep 1.8s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes srchSweep{0%{margin-left:-34%}100%{margin-left:100%}}
+@keyframes srchDots{0%{opacity:.5}50%{opacity:1}100%{opacity:.5}}
