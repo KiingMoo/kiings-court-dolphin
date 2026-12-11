@@ -16,7 +16,7 @@ import (
 
 // appBuild is this app's own build number. The online server reports the newest build, and the app
 // updates itself when the server's number is higher, so nobody has to reinstall for every change.
-const appBuild = 48
+const appBuild = 49
 
 // fetchNewApp downloads a new app exe, checks it really is a Windows program (and its checksum when
 // the server gave one), and leaves it next to the current exe. It never touches the running app.
