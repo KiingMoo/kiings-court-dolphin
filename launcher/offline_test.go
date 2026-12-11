@@ -230,3 +230,18 @@ func TestShareCodeRoundTrip(t *testing.T) {
 		t.Fatal("junk code should be refused")
 	}
 }
+
+func TestParseScore(t *testing.T) {
+	if s := parseScore("a=6 b=21 addr=123"); !s.OK || !s.Final || s.A != 6 || s.B != 21 {
+		t.Fatalf("bad: %+v", s)
+	}
+	if s := parseScore("a=3 b=20 addr=1"); !s.OK || s.Final {
+		t.Fatalf("not final: %+v", s)
+	}
+	if s := parseScore("none"); s.OK {
+		t.Fatal("none must not be ok")
+	}
+	if s := parseScore("a=999 b=3"); s.OK {
+		t.Fatal("out of range must not be ok")
+	}
+}

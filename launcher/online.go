@@ -111,6 +111,9 @@ func registerOnline(mux *http.ServeMux) {
 	mux.HandleFunc("/api/online/netstat", func(w http.ResponseWriter, r *http.Request) {
 		jsonOutAny(w, engineNet())
 	})
+	mux.HandleFunc("/api/online/score", func(w http.ResponseWriter, r *http.Request) {
+		jsonOutAny(w, engineScore())
+	})
 	mux.HandleFunc("/api/online/joinstatus", func(w http.ResponseWriter, r *http.Request) {
 		jsonOutAny(w, jst.snapshot())
 	})

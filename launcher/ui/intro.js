@@ -80,6 +80,7 @@ const ROWS=[
  ["POINTS / GAME",p=>p.ppg,v=>v.toFixed(1)]
 ];
 
+let S_pg=()=>{};
 function start(r,me,opts){
  hide(true);opts=opts||{};
  const P=profilesOf(r),n=P.length;
@@ -104,7 +105,18 @@ function start(r,me,opts){
   const vl=el("div","v","--"),vr=el("div","v","--"),bl=el("div","bar l"),br=el("div","bar r"),il=el("i"),ir=el("i");
   bl.append(il);br.append(ir);row.append(vl,bl,el("div","lab",lab),br,vr);cmp.append(row);rows.push({row,a,b,fmt,vl,vr,bl,br,il,ir});
  });
- ctr.append(cmp);mid.append(tl,ctr,tr);
+ const homeIsMine=myTeam===0,mySide=homeIsMine?"HOME":"AWAY",rvSide=homeIsMine?"AWAY":"HOME";
+ tl.prepend(el("div","in-side "+mySide.toLowerCase(),mySide));tr.prepend(el("div","in-side "+rvSide.toLowerCase(),rvSide));
+ const sideBan=el("div","in-sidebanner "+mySide.toLowerCase());sideBan.innerHTML="YOU ARE <b>"+mySide+"</b>";ui.append(sideBan);
+ /* rotating pages: comparison, records, rank (one display after another until the game loads) */
+ const pg=el("div","in-pages");cmp.classList.add("pgi","on");pg.append(cmp);
+ const mk=(title,rowsF)=>{const d=el("div","pgi");d.append(el("div","pgt",title));rowsF.forEach(([lab,x,y])=>{const rw=el("div","pgr");rw.append(el("b",null,x),el("span",null,lab),el("b",null,y));d.append(rw)});pg.append(d);return d};
+ const tot=(ps,f)=>ps.reduce((q,w)=>q+(f(w)||0),0),bestOf=(ps,f)=>Math.max.apply(null,ps.map(f));
+ mk("CAREER RECORD",[["WINS",tot(L,p=>p.w),tot(R,p=>p.w)],["LOSSES",tot(L,p=>p.l),tot(R,p=>p.l)],["GAMES",tot(L,p=>p.w+p.l),tot(R,p=>p.w+p.l)],["WIN STREAK",bestOf(L,p=>p.streak||0),bestOf(R,p=>p.streak||0)]]);
+ mk("STANDINGS",[["BOARD RANK",L.length&&L[0].rank?"#"+L[0].rank:"--",R.length&&R[0].rank?"#"+R[0].rank:"--"],["RATING",Math.round(avg(L,p=>p.elo)||0),Math.round(avg(R,p=>p.elo)||0)],["REP LEVEL",lvl(avg(L,p=>p.rep)||0).name,lvl(avg(R,p=>p.rep)||0).name]]);
+ let pgI=0;const pgs=[...pg.children];
+ S_pg=()=>{if(!S)return;pgs[pgI].classList.remove("on");pgI=(pgI+1)%pgs.length;pgs[pgI].classList.add("on");snd.tick(900)};
+ ctr.append(pg);mid.append(tl,ctr,tr);
  const bot=el("div","in-bot");const lb=el("div","lb");const fill=el("div","lb-fill");lb.append(fill,el("div","lb-gloss"));const pct=el("div","lb-pct","0%");lb.append(pct);
  const info=el("div","in-info");const stg=el("div","in-stage","Locking in the court");const tip=el("div","in-tip");info.append(stg,tip);bot.append(lb,info);
  ui.append(top,mid,bot);
@@ -126,7 +138,7 @@ function start(r,me,opts){
   if(a!=null)countTo(o.vl,a,o.fmt,800);else o.vl.textContent="--";
   if(b!=null)countTo(o.vr,b,o.fmt,800);else o.vr.textContent="--";
  }));
- showTip();S.tipT=setInterval(showTip,4300);
+ showTip();S.tipT=setInterval(showTip,4300);S.timers.push(setInterval(()=>S_pg(),3400));
  S.pollT=setInterval(poll,700);
  initFx(fx);
  S.raf=requestAnimationFrame(frame);
