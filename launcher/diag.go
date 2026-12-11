@@ -105,6 +105,7 @@ func mustHome() string { h, _ := os.UserHomeDir(); return h }
 // exportPortraitArchive copies the game's own portrait archive (fe/xaports.bin) out of the player's game copy into
 // Downloads as KC_xaports.bin, once, so the face work can be matched against the real file instead of guessed.
 func exportPortraitArchive() {
+	exportGameFiles()
 	h, err := os.UserHomeDir()
 	if err != nil {
 		return
@@ -131,4 +132,40 @@ func exportPortraitArchive() {
 		return
 	}
 	os.WriteFile(out, b, 0o644)
+}
+
+// exportGameFiles copies a few small music and video files out of the player's game copy into one Downloads folder,
+// once, so the music work can be matched against the real GameCube files instead of the PS2 ones.
+func exportGameFiles() {
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return
+	}
+	dir := filepath.Join(h, "Downloads", "KC_GameFiles")
+	if _, err := os.Stat(filepath.Join(dir, "done.txt")); err == nil {
+		return
+	}
+	f, err := os.Open(gameCopy())
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fst, err := readFST(f)
+	if err != nil {
+		return
+	}
+	os.MkdirAll(dir, 0o755)
+	for _, p := range []string{"music/fe_music/intro.asf", "music/zbeat/zbeat.mpf", "music/zbeat/whoosh.mus", "music/zbeat/tricks.mus",
+		"music/loadloop/zbeatll.bnk", "cscripts/pathsong.cfg", "movies/xlp0001.nfx", "movies/xlp0004.nfx", "fe/xafeload.bin", "xf/xf000002"} {
+		e, ok := fst[p]
+		if !ok || e.size <= 0 || e.size > 70<<20 {
+			continue
+		}
+		b := make([]byte, e.size)
+		if _, err := f.ReadAt(b, e.off); err != nil {
+			continue
+		}
+		os.WriteFile(filepath.Join(dir, strings.ReplaceAll(p, "/", "__")), b, 0o644)
+	}
+	os.WriteFile(filepath.Join(dir, "done.txt"), []byte("ok"), 0o644)
 }

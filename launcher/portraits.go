@@ -1,0 +1,84 @@
+package main
+
+import (
+	"bytes"
+	"io"
+	"os"
+	"path/filepath"
+	"sync/atomic"
+)
+
+// facesOn is 1 while the game copy should carry the local portrait file (offline play only). Online play always
+// uses the stock portraits, so everyone in a match runs the same game data.
+var facesOn int32
+
+// applyPortraits swaps the game's portrait archive (fe/xaports.bin) for a local file when the player has put one in
+// place, and swaps the stock one back for online play. The portrait file is never part of the downloaded launcher:
+// it is read from ~/Downloads/KC_xaports_faces.bin and kept in the app folder. The team logo archive
+// (fe/xateams.bin) follows the same rule with ~/Downloads/KC_xateams_logos.bin.
+func applyPortraits(f *os.File, fst map[string]isoFile) {
+	applyLocalArchive(f, fst, "fe/xaports.bin", "\xc0\xfb\x06\xb5", "KC_xaports_faces.bin", "xaports_faces.bin", "xaports_stock.bin")
+	applyLogos(f, fst)
+}
+
+// applyLogos writes the 2026 team logo archive that ships inside the launcher into the game copy, for every mode.
+// It is art only, and every player on the same build gets identical data.
+func applyLogos(f *os.File, fst map[string]isoFile) {
+	e, ok := fst["fe/xateams.bin"]
+	if !ok || e.size <= 0 {
+		return
+	}
+	b, err := assetFS.ReadFile("assets/xateams_logos.bin")
+	if err != nil || int64(len(b)) != e.size || string(b[:4]) != "\xc0\xfb\x01\x60" {
+		return
+	}
+	cur := make([]byte, e.size)
+	if _, err := io.ReadFull(io.NewSectionReader(f, e.off, e.size), cur); err != nil {
+		return
+	}
+	if !bytes.Equal(cur, b) {
+		f.WriteAt(b, e.off)
+	}
+}
+
+func applyLocalArchive(f *os.File, fst map[string]isoFile, game, magic, srcName, localName, stockName string) {
+	e, ok := fst[game]
+	if !ok || e.size <= 0 || e.size > 64<<20 {
+		return
+	}
+	dir := filepath.Join(appRoot(), "local")
+	faces := filepath.Join(dir, localName)
+	stock := filepath.Join(dir, stockName)
+	if h, err := os.UserHomeDir(); err == nil {
+		src := filepath.Join(h, "Downloads", srcName)
+		if b, err := os.ReadFile(src); err == nil && int64(len(b)) == e.size && string(b[:4]) == magic {
+			if old, err := os.ReadFile(faces); err != nil || !bytes.Equal(old, b) {
+				os.MkdirAll(dir, 0o755)
+				os.WriteFile(faces, b, 0o644)
+			}
+		}
+	}
+	fb, ferr := os.ReadFile(faces)
+	if ferr != nil || int64(len(fb)) != e.size {
+		return // no local file: leave the game exactly as it is
+	}
+	cur := make([]byte, e.size)
+	if _, err := io.ReadFull(io.NewSectionReader(f, e.off, e.size), cur); err != nil {
+		return
+	}
+	if _, err := os.Stat(stock); err != nil && !bytes.Equal(cur, fb) {
+		os.MkdirAll(dir, 0o755)
+		os.WriteFile(stock, cur, 0o644) // remember the stock data before the first swap
+	}
+	want := fb
+	if atomic.LoadInt32(&facesOn) == 0 {
+		sb, err := os.ReadFile(stock)
+		if err != nil || int64(len(sb)) != e.size {
+			return
+		}
+		want = sb
+	}
+	if !bytes.Equal(cur, want) {
+		f.WriteAt(want, e.off)
+	}
+}

@@ -153,6 +153,7 @@ func applyPicks(game string) (rerr error) {
 	if err := applyRatings(f, fst); err != nil {
 		logf("ratings: %v", err)
 	}
+	applyPortraits(f, fst)
 	if len(pk.Legends) > 0 {
 		pack, err := loadOutfits()
 		if err == nil {

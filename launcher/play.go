@@ -42,6 +42,11 @@ func playGame(mode, unlock string) (bool, string, error) {
 			}
 		}
 	}
+	if mode == "single" {
+		atomic.StoreInt32(&facesOn, 1)
+	} else {
+		atomic.StoreInt32(&facesOn, 0)
+	}
 	if l.Patched != "" {
 		if _, err := os.Stat(l.Patched); err == nil {
 			if aerr := applyPicks(l.Patched); aerr != nil {
