@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 	"time"
 )
@@ -65,6 +66,7 @@ func writeSetupCheck() {
 		if f, err := os.Open(g); err == nil {
 			defer f.Close()
 			if fst, err := readFST(f); err == nil {
+				writeFileList(fst)
 				if fl, ok := fst["database/xdbplyr.adf"]; ok {
 					cur := make([]byte, 52640)
 					f.ReadAt(cur, fl.off)
@@ -168,4 +170,19 @@ func exportGameFiles() {
 		os.WriteFile(filepath.Join(dir, strings.ReplaceAll(p, "/", "__")), b, 0o644)
 	}
 	os.WriteFile(filepath.Join(dir, "done.txt"), []byte("ok"), 0o644)
+}
+
+// writeFileList writes every file path in the game copy with its size to Downloads/KC_FileList.txt, so song, sound and
+// clothes-editor files can be matched by name and size instead of guessed.
+func writeFileList(fst map[string]isoFile) {
+	names := make([]string, 0, len(fst))
+	for k := range fst {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	var b strings.Builder
+	for _, k := range names {
+		fmt.Fprintf(&b, "%s\t%d\n", k, fst[k].size)
+	}
+	_ = os.WriteFile(filepath.Join(mustHome(), "Downloads", "KC_FileList.txt"), []byte(b.String()), 0o644)
 }

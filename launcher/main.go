@@ -24,10 +24,10 @@ import (
 //go:embed ui/index.html ui/intro.css ui/intro.js ui/fonts ui/three.min.js ui/store3d.js ui/ball3d.js ui/court3d.js ui/shoe3d.js ui/store/model ui/store/courts
 var uiFS embed.FS
 
-//go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json assets/xateams_logos.bin assets/xaports_faces.bin assets/texpack
+//go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json assets/moves_catalog.json assets/cpumax.txt assets/skintone.bin assets/xateams_logos.bin assets/xaports_faces.bin assets/texpack
 var assetFS embed.FS
 
-var version = "GC 1.0 TEST 56"
+var version = "GC 1.0 TEST 57"
 var logger *log.Logger
 
 var (
@@ -120,11 +120,11 @@ func main() {
 	}
 	mux.HandleFunc("/api/launcher/status", func(w http.ResponseWriter, r *http.Request) { jsonOut(w, lnch.snapshot()) })
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
-		_, termsOK := os.Stat(filepath.Join(dataDir(), "terms_ok"))
-		jsonOut(w, map[string]any{"version": version, "os": runtime.GOOS, "play": playMode, "terms": termsOK == nil})
+		tb, termsErr := os.ReadFile(filepath.Join(dataDir(), "terms_ok"))
+		jsonOut(w, map[string]any{"version": version, "os": runtime.GOOS, "play": playMode, "terms": termsErr == nil && string(tb) == termsVersion})
 	})
 	mux.HandleFunc("/api/terms", func(w http.ResponseWriter, r *http.Request) {
-		os.WriteFile(filepath.Join(dataDir(), "terms_ok"), []byte("1"), 0o644)
+		os.WriteFile(filepath.Join(dataDir(), "terms_ok"), []byte(termsVersion), 0o644)
 		jsonOut(w, map[string]bool{"ok": true})
 	})
 	mux.HandleFunc("/api/detect", func(w http.ResponseWriter, r *http.Request) {

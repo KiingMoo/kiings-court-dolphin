@@ -20,8 +20,23 @@ func applyPortraits(f *os.File, fst map[string]isoFile) {
 	// Portraits ship inside the launcher so every player, online or offline, has the same art.
 	if atomic.LoadInt32(&facesOn) == 1 {
 		applyBundled(f, fst, "fe/xaports.bin", "assets/xaports_faces.bin", "\xc0\xfb\x06\xb5")
+	} else {
+		restoreStock(f, fst, "fe/xaports.bin", "xaports_stock.bin")
 	}
 	applyBundled(f, fst, "fe/xateams.bin", "assets/xateams_logos.bin", "\xc0\xfb\x01\x60")
+}
+
+// restoreStock puts back the portraits the game shipped with, saved the first time the real faces were written.
+func restoreStock(f *os.File, fst map[string]isoFile, game, name string) {
+	e, ok := fst[game]
+	if !ok || e.size <= 0 {
+		return
+	}
+	sb, err := os.ReadFile(filepath.Join(appRoot(), "local", name))
+	if err != nil || int64(len(sb)) != e.size {
+		return
+	}
+	f.WriteAt(sb, e.off)
 }
 
 // applyBundled writes an archive that ships inside the launcher into the game copy. It is art only.
@@ -39,6 +54,13 @@ func applyBundled(f *os.File, fst map[string]isoFile, game, asset, magic string)
 		return
 	}
 	if !bytes.Equal(cur, b) {
+		if game == "fe/xaports.bin" {
+			sp := filepath.Join(appRoot(), "local", "xaports_stock.bin")
+			if _, err := os.Stat(sp); err != nil {
+				os.MkdirAll(filepath.Dir(sp), 0o755)
+				os.WriteFile(sp, cur, 0o644) // the game's own portraits, kept so the faces can be switched off
+			}
+		}
 		f.WriteAt(b, e.off)
 	}
 }

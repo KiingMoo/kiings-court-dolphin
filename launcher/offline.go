@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 // Play Offline: the player's picks (ball now; shoes, clothing, courts and more are added the same way).
@@ -30,6 +31,11 @@ type offlinePicks struct {
 	ShoeS   string               `json:"shoeS"`
 	Courts  map[string]courtPick `json:"courts"`
 	Quality string               `json:"quality"`
+	NoFaces bool                 `json:"noFaces"`
+	Music   string               `json:"music"`
+	CpuMax  bool                 `json:"cpuMax"`
+	Dunks   []int                `json:"dunks"`
+	Tricks  []int                `json:"tricks"`
 }
 
 //go:embed assets/ballprev
@@ -153,7 +159,14 @@ func applyPicks(game string) (rerr error) {
 	if err := applyRatings(f, fst); err != nil {
 		logf("ratings: %v", err)
 	}
+	if pk.NoFaces {
+		atomic.StoreInt32(&facesOn, 0)
+	} else {
+		atomic.StoreInt32(&facesOn, 1)
+	}
 	applyPortraits(f, fst)
+	applySkin(f, fst)
+	applyMusic(f, fst, pk.Music)
 	if len(pk.Legends) > 0 {
 		pack, err := loadOutfits()
 		if err == nil {
@@ -270,6 +283,22 @@ func registerOffline(mux *http.ServeMux) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("/api/offline/moves", movesHandler)
+	mux.HandleFunc("/api/offline/cpumax", cpuMaxHandler)
+	mux.HandleFunc("/api/offline/music", musicHandler)
+	mux.HandleFunc("/api/offline/music/get", musicGetHandler)
+	mux.HandleFunc("/api/offline/faces", func(w http.ResponseWriter, r *http.Request) {
+		p := loadPicks()
+		if v := r.URL.Query().Get("on"); r.Method == "POST" && (v == "1" || v == "0") {
+			p.NoFaces = v == "0"
+			savePicks(p)
+			if g := gameCopy(); g != "" {
+				applyPicks(g)
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]bool{"on": !p.NoFaces})
 	})
 	mux.HandleFunc("/api/offline/quality", func(w http.ResponseWriter, r *http.Request) {
 		p := loadPicks()

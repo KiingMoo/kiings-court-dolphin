@@ -18,7 +18,7 @@ const unlockSection = "\n[ActionReplay]\n$" + unlockName + "\n02377AA0 000DFFFF\
 // gameIni is the Kiing's Court game settings, with or without the unlock code.
 func gameIni(unlock bool) []byte {
 	b, _ := assetFS.ReadFile("assets/GNZE69.ini")
-	s := strings.TrimRight(string(b), "\r\n") + "\n"
+	s := applyMovesToIni(strings.TrimRight(string(b), "\r\n")+"\n", loadPicks())
 	if unlock {
 		s += unlockSection
 	}
