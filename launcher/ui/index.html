@@ -1717,11 +1717,11 @@ show('Game over. Who won?<br><button onclick="kcWon(\'home\')" style="margin:8px
 #kcSide .sd{width:clamp(180px,24vw,300px);padding:22px 18px;border-radius:22px;text-align:center;background:linear-gradient(160deg,rgba(40,50,86,.85),rgba(8,12,26,.9));border:1px solid rgba(255,255,255,.18);box-shadow:0 34px 60px #000c,inset 0 1px 0 #fff3;opacity:.4;filter:saturate(.5);transition:all .6s cubic-bezier(.22,.9,.24,1)}
 #kcSide .sd b{display:block;font:400 clamp(34px,4.4vw,56px)/1 Impact,system-ui;letter-spacing:.06em}
 #kcSide .sd small{display:block;margin-top:8px;font:700 11px system-ui;letter-spacing:.22em;color:#aab}
-#kcSide .sd.h{transform:rotateY(18deg)}#kcSide .sd.a{transform:rotateY(-18deg)}
+#kcSide .sd.a{transform:rotateY(18deg)}#kcSide .sd.h{transform:rotateY(-18deg)}
 #kcSide .sd.me{opacity:1;filter:none;transform:rotateY(0) translateZ(70px) scale(1.12)}
-#kcSide .sd.h.me{border-color:#ff8a1f;box-shadow:0 34px 70px #000c,0 0 60px rgba(255,138,31,.55),inset 0 1px 0 #fff4}
-#kcSide .sd.a.me{border-color:#3ac8ff;box-shadow:0 34px 70px #000c,0 0 60px rgba(58,200,255,.5),inset 0 1px 0 #fff4}
-#kcSide .sd.h b{color:#ffb35c}#kcSide .sd.a b{color:#7fdcff}
+#kcSide .sd.a.me{border-color:#ff8a1f;box-shadow:0 34px 70px #000c,0 0 60px rgba(255,138,31,.55),inset 0 1px 0 #fff4}
+#kcSide .sd.h.me{border-color:#3ac8ff;box-shadow:0 34px 70px #000c,0 0 60px rgba(58,200,255,.5),inset 0 1px 0 #fff4}
+#kcSide .sd.a b{color:#ffb35c}#kcSide .sd.h b{color:#7fdcff}
 #kcSide .pad{width:clamp(170px,22vw,300px);margin:0 auto 6px;display:block;filter:drop-shadow(0 22px 22px #000c);transform:translateZ(40px) rotateX(10deg);animation:sdFloat 3.2s ease-in-out infinite alternate}
 @keyframes sdFloat{from{transform:translateZ(40px) rotateX(10deg) translateY(0)}to{transform:translateZ(40px) rotateX(6deg) translateY(-10px)}}
 #kcSide .tip{max-width:560px;text-align:center;font:500 15px/1.5 system-ui;color:#cdd8ee}
@@ -1731,7 +1731,7 @@ show('Game over. Who won?<br><button onclick="kcWon(\'home\')" style="margin:8px
 <script>
 window.kcSide=function(role){try{var o=document.getElementById('kcSide');if(!o){o=document.createElement('div');o.id='kcSide';document.body.appendChild(o)}
 var home=role==='home';
-o.innerHTML='<h1>PICK YOUR SIDE</h1><div class="sub">'+(home?'You hosted the court':'You joined your rival\'s court')+'</div><div class="row"><div class="sd h'+(home?' me':'')+'"><b>HOME</b><small>'+(home?'YOU ARE HERE':'YOUR RIVAL')+'</small></div><img class="pad" src="/ps5.png" alt="PS5 controller"><div class="sd a'+(!home?' me':'')+'"><b>AWAY</b><small>'+(!home?'YOU ARE HERE':'YOUR RIVAL')+'</small></div></div><div class="tip">'+(home?'The host takes the HOME side.':'Whoever joins second takes the AWAY side.')+' In the game, choose your team on your side with your controller. When it is over, you will both confirm who won.</div><button id="kcSideGo">GOT IT</button>';
+o.innerHTML='<h1>PICK YOUR SIDE</h1><div class="sub">'+(home?'You hosted the court':'You joined your rival\'s court')+'</div><div class="row"><div class="sd a'+(!home?' me':'')+'"><b>AWAY</b><small>'+(!home?'YOU ARE HERE':'YOUR RIVAL')+'</small></div><img class="pad" src="/ps5.png" alt="PS5 controller"><div class="sd h'+(home?' me':'')+'"><b>HOME</b><small>'+(home?'YOU ARE HERE':'YOUR RIVAL')+'</small></div></div><div class="tip">'+(home?'The host takes the HOME side (right).':'Whoever joins second takes the AWAY side (left).')+' In the game, choose your team on your side with your controller. When it is over, you will both confirm who won.</div><button id="kcSideGo">GOT IT</button>';
 o.style.display='flex';requestAnimationFrame(function(){o.classList.add('on')});
 var close=function(){o.classList.remove('on');setTimeout(function(){o.style.display='none'},450)};
 document.getElementById('kcSideGo').onclick=close;setTimeout(close,25000)}catch(e){}};

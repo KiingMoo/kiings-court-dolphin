@@ -96,7 +96,8 @@ function start(r,me,opts){
  hide(true);opts=opts||{};
  const P=profilesOf(r),n=P.length;
  let mine=r.size===1?(+r.team||0):P.findIndex(p=>p.name===me);if(mine<0)mine=0;
- const myTeam=(r.size===1?mine:mine%2),L=P.filter(p=>p.idx%2===myTeam),R=P.filter(p=>p.idx%2!==myTeam);
+ const myTeam=(r.size===1?mine:mine%2),L=P.filter(p=>p.idx%2===1),R=P.filter(p=>p.idx%2===0); /* Home is always on the RIGHT, Away on the LEFT */
+ const tagFor=p=>p.idx===mine?"YOU":(p.idx%2===myTeam?"TEAMMATE":"RIVAL");
  root=el("div");root.id="kcIntro";
  const world=el("div","in-world");world.append(el("div","in-sky"),el("div","in-mark","KIING'S COURT"),el("div","in-floor"),el("div","in-fade"),el("div","in-beam a"),el("div","in-beam b"));
  const fx=el("canvas","in-fx");world.append(fx);
@@ -107,8 +108,8 @@ function start(r,me,opts){
  top.append(logo,mode,leave);
  const mid=el("div","in-mid");
  const tl=el("div","in-team"),tr=el("div","in-team");
- L.forEach((p,i)=>tl.append(card(p,"l",L.length>1,p.idx===mine?"YOU":"TEAMMATE")));
- R.forEach(p=>tr.append(card(p,"r",R.length>1,"RIVAL")));
+ L.forEach(p=>tl.append(card(p,"l",L.length>1,tagFor(p))));
+ R.forEach(p=>tr.append(card(p,"r",R.length>1,tagFor(p))));
  const ctr=el("div","in-center");ctr.append(el("div","in-vs","VS"));
  const cmp=el("div","in-cmp");const rows=[];
  ROWS.forEach(([lab,f,fmt])=>{
@@ -117,7 +118,7 @@ function start(r,me,opts){
   bl.append(il);br.append(ir);row.append(vl,bl,el("div","lab",lab),br,vr);cmp.append(row);rows.push({row,a,b,fmt,vl,vr,bl,br,il,ir});
  });
  const homeIsMine=myTeam===0,mySide=homeIsMine?"HOME":"AWAY",rvSide=homeIsMine?"AWAY":"HOME";
- tl.prepend(el("div","in-side "+mySide.toLowerCase(),mySide));tr.prepend(el("div","in-side "+rvSide.toLowerCase(),rvSide));
+ tl.prepend(el("div","in-side away","AWAY"));tr.prepend(el("div","in-side home","HOME"));
  const sideBan=el("div","in-sidebanner "+mySide.toLowerCase());sideBan.innerHTML="YOU ARE <b>"+mySide+"</b>";ui.append(sideBan);
  /* rotating pages: comparison, records, rank (one display after another until the game loads) */
  const pg=el("div","in-pages");cmp.classList.add("pgi","on");pg.append(cmp);

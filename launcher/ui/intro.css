@@ -133,8 +133,8 @@
 #kcIntro .pgr b:first-child{text-align:right}
 #kcIntro .pgr span{font:800 11px Inter,Arial;letter-spacing:.22em;color:#9aa4ba;text-align:center}
 #kcIntro .in-side{align-self:center;margin:0 auto 8px;padding:5px 16px;border-radius:20px;font:900 12px Inter,Arial;letter-spacing:.3em}
-#kcIntro .in-side.home{background:linear-gradient(180deg,#ffb34a,#e8700a);color:#2a1300;box-shadow:0 0 18px rgba(255,140,30,.55)}
-#kcIntro .in-side.away{background:linear-gradient(180deg,#6cc4ff,#1f6fd1);color:#031a33;box-shadow:0 0 18px rgba(60,150,255,.55)}
+#kcIntro .in-side.away{background:linear-gradient(180deg,#ffb34a,#e8700a);color:#2a1300;box-shadow:0 0 18px rgba(255,140,30,.55)}
+#kcIntro .in-side.home{background:linear-gradient(180deg,#6cc4ff,#1f6fd1);color:#031a33;box-shadow:0 0 18px rgba(60,150,255,.55)}
 #kcIntro .in-sidebanner{position:absolute;left:50%;top:92px;transform:translateX(-50%) scale(.6);opacity:0;z-index:5;padding:12px 38px;border-radius:16px;font:italic 800 34px "Anton","Arial Black",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;animation:sbIn 4.2s 2.4s ease forwards;pointer-events:none;text-shadow:0 4px 20px #000}
 #kcIntro .in-sidebanner b{color:#ffd24a}
 #kcIntro .in-sidebanner.home{background:linear-gradient(120deg,rgba(232,112,10,.92),rgba(120,50,5,.92));box-shadow:0 0 60px rgba(255,140,30,.6)}
