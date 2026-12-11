@@ -37,7 +37,7 @@ jobs:
           import json,hashlib,sys,os
           build,b=int(sys.argv[1]),sys.argv[2]
           def sha(f): return hashlib.sha256(open('out/'+f,'rb').read()).hexdigest()
-          j={"build":build,"min":0,"notes":os.environ.get("NOTES",""),
+          j={"build":build,"min":build,"notes":os.environ.get("NOTES",""),
              "win":{"url":b+"/kc-app-win.exe","sha":sha("kc-app-win.exe")},
              "mac":{"url":b+"/kc-app-mac","sha":sha("kc-app-mac")},
              "linux":{"url":b+"/kc-app-linux","sha":sha("kc-app-linux")}}
