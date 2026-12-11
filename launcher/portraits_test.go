@@ -25,8 +25,9 @@ func TestApplyPortraits(t *testing.T) {
 	read := func() []byte { x := make([]byte, size); f.ReadAt(x, 100); return x }
 	atomic.StoreInt32(&facesOn, 0)
 	applyPortraits(f, fst)
-	if !bytes.Equal(read(), stock) {
-		t.Fatal("streamer setting off should leave stock portraits")
+	orig, _ := assetFS.ReadFile("assets/xaports_stock.bin")
+	if !bytes.Equal(read(), orig) {
+		t.Fatal("faces off should put the game's own portraits back")
 	}
 	atomic.StoreInt32(&facesOn, 1)
 	applyPortraits(f, fst)

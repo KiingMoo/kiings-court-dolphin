@@ -197,6 +197,7 @@ func launcherBoot() bool {
 	if samePath(self, dst) {
 		os.MkdirAll(appRoot(), 0o755)
 		os.WriteFile(buildFile(), []byte(strconv.Itoa(appBuild)), 0o644)
+		cleanupLegacy(dst)
 		return false
 	}
 	if installedBuild() < appBuild {
@@ -246,6 +247,26 @@ func installSelf(self, dst string) error {
 	return os.Rename(tmp, dst)
 }
 
+// cleanupLegacy makes the installed app the only copy: older builds also left KiingsCourtGC.exe in the app
+// folder and a second Desktop shortcut. Runs once from the installed copy, then points the one Play shortcut at it.
+func cleanupLegacy(dst string) {
+	if runtime.GOOS != "windows" {
+		return
+	}
+	flag := filepath.Join(appRoot(), "single_copy_v1.txt")
+	if _, err := os.Stat(flag); err == nil {
+		return
+	}
+	os.Remove(filepath.Join(appRoot(), "KiingsCourtGC.exe"))
+	ps := `$d=[Environment]::GetFolderPath('Desktop');Remove-Item (Join-Path $d 'Kiings Court GC.lnk') -ErrorAction SilentlyContinue`
+	hidden("powershell", "-NoProfile", "-NonInteractive", "-Command", ps).Run()
+	if _, err := makeShortcut(dst, "--play", "Play Kiing's Court GC"); err != nil {
+		logf("launcher: play shortcut: %v", err)
+		return
+	}
+	os.WriteFile(flag, []byte("ok"), 0o644)
+}
+
 // makeShortcuts puts a Desktop and Start-menu shortcut on Windows, once.
 func makeShortcuts(dst string) {
 	if runtime.GOOS != "windows" {
@@ -256,7 +277,7 @@ func makeShortcuts(dst string) {
 		return
 	}
 	ps := `$w=New-Object -ComObject WScript.Shell;` +
-		`foreach($d in @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs'))){` +
+		`foreach($d in @([Environment]::GetFolderPath('Programs'))){` +
 		`$s=$w.CreateShortcut((Join-Path $d 'Kiings Court GC.lnk'));$s.TargetPath='` + strings.ReplaceAll(dst, "'", "''") + `';` +
 		`$s.WorkingDirectory='` + strings.ReplaceAll(filepath.Dir(dst), "'", "''") + `';$s.Save()}`
 	if err := hidden("powershell", "-NoProfile", "-NonInteractive", "-Command", ps).Run(); err != nil {

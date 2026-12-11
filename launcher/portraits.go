@@ -32,6 +32,13 @@ func restoreStock(f *os.File, fst map[string]isoFile, game, name string) {
 	if !ok || e.size <= 0 {
 		return
 	}
+	// The game's own portraits ship inside the launcher, so switching the faces off never depends on a saved backup.
+	if game == "fe/xaports.bin" {
+		if b, err := assetFS.ReadFile("assets/xaports_stock.bin"); err == nil && int64(len(b)) == e.size {
+			f.WriteAt(b, e.off)
+			return
+		}
+	}
 	sb, err := os.ReadFile(filepath.Join(appRoot(), "local", name))
 	if err != nil || int64(len(sb)) != e.size {
 		return

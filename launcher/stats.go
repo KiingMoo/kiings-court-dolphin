@@ -1,0 +1,93 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/url"
+	"sync"
+	"time"
+)
+
+// statsServer keeps results, the win/loss leaderboard and Rep. Separate from onlineServer (room codes).
+const statsServer = "https://kc-online.kiingmoo.workers.dev"
+
+var (
+	roleMu    sync.Mutex
+	matchRole string // "home" for the host, "away" for whoever joins
+	matchRoom string
+)
+
+// setRole: the host is always Home and the player who joins is Away.
+func setRole(role, room string) {
+	roleMu.Lock()
+	matchRole, matchRoom = role, room
+	roleMu.Unlock()
+}
+
+func statsCall(method, path string, body any) ([]byte, int, error) {
+	var rd io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		rd = bytes.NewReader(b)
+	}
+	req, err := http.NewRequest(method, statsServer+path, rd)
+	if err != nil {
+		return nil, 0, err
+	}
+	req.Header.Set("content-type", "application/json")
+	r, err := (&http.Client{Timeout: 8 * time.Second}).Do(req)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer r.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<16))
+	return b, r.StatusCode, nil
+}
+
+func registerStats(mux *http.ServeMux) {
+	// Which side this player is on, for the "You are HOME / AWAY" prompt.
+	mux.HandleFunc("/api/online/role", func(w http.ResponseWriter, r *http.Request) {
+		roleMu.Lock()
+		defer roleMu.Unlock()
+		jsonOutAny(w, map[string]string{"role": matchRole, "room": matchRoom})
+	})
+	// ?winner=home|away. Both players report; the server only counts it when they agree.
+	mux.HandleFunc("/api/online/report", func(w http.ResponseWriter, r *http.Request) {
+		roleMu.Lock()
+		role, room := matchRole, matchRoom
+		roleMu.Unlock()
+		win := r.URL.Query().Get("winner")
+		if role == "" || room == "" || (win != "home" && win != "away") {
+			w.Write([]byte("no:not in an online game"))
+			return
+		}
+		b, _, err := statsCall("POST", "/report", map[string]string{"match": room, "player": playerID(), "name": r.URL.Query().Get("name"), "role": role, "winner": win})
+		if err != nil {
+			logf("stats: report: %v", err)
+			w.Write([]byte("no:could not reach the server"))
+			return
+		}
+		w.Header().Set("content-type", "application/json")
+		w.Write(b)
+	})
+	mux.HandleFunc("/api/online/leaderboard", func(w http.ResponseWriter, r *http.Request) {
+		b, _, err := statsCall("GET", "/leaderboard", nil)
+		if err != nil {
+			w.Write([]byte(`{"top":[]}`))
+			return
+		}
+		w.Header().Set("content-type", "application/json")
+		w.Write(b)
+	})
+	mux.HandleFunc("/api/online/me", func(w http.ResponseWriter, r *http.Request) {
+		b, _, err := statsCall("GET", "/player?id="+url.QueryEscape(playerID()), nil)
+		if err != nil {
+			w.Write([]byte(`{"w":0,"l":0,"rep":0}`))
+			return
+		}
+		w.Header().Set("content-type", "application/json")
+		w.Write(b)
+	})
+}

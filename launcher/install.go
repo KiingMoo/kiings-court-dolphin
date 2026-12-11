@@ -239,16 +239,17 @@ func doInstall(c Choice) error {
 	// 6. launcher + shortcut
 	setStage(5, "Final touches")
 	self, _ := os.Executable()
-	dst := filepath.Join(root, "KiingsCourtGC.exe")
+	dst := installedExe() // the one and only copy of the app; updates replace this same file
 	if runtime.GOOS != "windows" {
 		dst = self // on a Mac the app stays where it is; no copy or shortcut is needed
 	}
-	if !strings.EqualFold(self, dst) {
-		if err := copyFile(self, dst); err != nil {
+	if !samePath(self, dst) {
+		if err := installSelf(self, dst); err != nil {
 			logf("copy self: %v", err)
 			dst = self
 		}
 	}
+	os.Remove(filepath.Join(root, "KiingsCourtGC.exe")) // older builds left a second copy here
 	if _, err := makeShortcut(dst, "--play", "Play Kiing's Court GC"); err != nil {
 		logf("shortcut: %v", err)
 	}

@@ -1688,4 +1688,24 @@ function boot(){
 }
 })();
 </script>
+<script>(function(){var host=document.getElementById('ot-extra');if(!host)return;var d=document.createElement('div');d.style.cssText='margin-top:18px';d.innerHTML='<h3>Sound effects</h3><p class="lead" style="margin:4px 0 10px">PS2 remix sounds for the HUD and the courts, in the game\'s own sound format. Works with every music choice.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pill" data-s="1">Remix on</button><button class="pill" data-s="0">Original sounds</button></div><p class="lead" id="sfxNote" style="margin:8px 0 0"></p>';host.appendChild(d);var bs=d.querySelectorAll('button'),n=d.querySelector('#sfxNote');function show(on){bs.forEach(function(x){x.style.outline=((x.dataset.s==='1')===on)?'2px solid #ffa047':'none'})}fetch('/api/offline/sfx').then(function(r){return r.json()}).then(function(j){show(j.on)}).catch(function(){});d.addEventListener('click',function(e){var v=e.target.dataset&&e.target.dataset.s;if(!v)return;fetch('/api/offline/sfx?on='+v,{method:'POST'}).then(function(r){return r.json()}).then(function(j){show(j.on);n.textContent='Saved. Press Play to hear it.'})})})();</script>
+<script>
+(function(){try{
+var box=document.createElement('div');
+box.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;display:none;padding:12px 18px;border-radius:14px;background:linear-gradient(#2b3252,#0d1020);color:#fff;font:600 15px system-ui;box-shadow:0 8px 24px #000a,inset 0 1px 0 #fff3;border:1px solid #ffb04a;text-align:center';
+document.body.appendChild(box);
+var role='',asked=false,reported=false,last='';
+function show(h){box.innerHTML=h;box.style.display='block'}
+window.kcWon=function(w){fetch('/api/online/report?winner='+w).then(r=>r.json()).then(j=>{reported=true;show(j.counted?'Result counted!':j.disputed?'You and your opponent picked different winners, nothing recorded.':'Waiting for your opponent to confirm...');setTimeout(function(){box.style.display='none'},4000)}).catch(function(){show('Could not reach the server.');setTimeout(function(){box.style.display='none'},3000)})};
+setInterval(function(){
+fetch('/api/online/role').then(r=>r.json()).then(function(j){
+if(j.role&&j.room!==last){last=j.room;role=j.role;asked=false;reported=false;
+show('You are <span style="color:#ffb04a">'+(role==='home'?'HOME (host)':'AWAY (joined)')+'</span>');setTimeout(function(){if(!asked)box.style.display='none'},5000)}
+if(!role)return;
+fetch('/api/online/score').then(r=>r.json()).then(function(s){
+if(s&&s.ok&&s.final&&!asked&&!reported){asked=true;
+show('Game over. Who won?<br><button onclick="kcWon(\'home\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">HOME</button><button onclick="kcWon(\'away\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">AWAY</button>')}
+}).catch(function(){})}).catch(function(){})},3000);
+}catch(e){}})();
+</script>
 </body></html>

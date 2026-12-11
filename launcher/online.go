@@ -4,7 +4,6 @@ package main
 // the engine only supplies a stable player id and clipboard access (Dolphin's NetPlay host code travels by clipboard).
 
 import (
-	"runtime"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -15,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -69,6 +69,7 @@ func jsonOutAny(w http.ResponseWriter, v any) {
 }
 
 func registerOnline(mux *http.ServeMux) {
+	registerStats(mux)
 	mux.HandleFunc("/api/online/update", func(w http.ResponseWriter, r *http.Request) {
 		url, sha := r.URL.Query().Get("url"), r.URL.Query().Get("sha")
 		newExe, err := fetchNewApp(url, sha)
@@ -135,6 +136,7 @@ func registerOnline(mux *http.ServeMux) {
 		}
 		ok, why := joinNetplay(dolphinCmd.Process.Pid, strings.ToLower(code), onlineServer, room)
 		if ok {
+			setRole("away", room)
 			w.Write([]byte("ok"))
 		} else {
 			if len(why) > 300 {
@@ -157,6 +159,7 @@ func registerOnline(mux *http.ServeMux) {
 		}
 		out["code"], out["players"] = code, players
 		if room := r.URL.Query().Get("room"); code != "" && roomRe.MatchString(room) {
+			setRole("home", room)
 			out["posted"] = publishRoom(room, code)
 			if engineActive() {
 				go publishLAN(room)
