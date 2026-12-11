@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -76,6 +77,28 @@ func registerStats(mux *http.ServeMux) {
 		b, _, err := statsCall("GET", "/leaderboard", nil)
 		if err != nil {
 			w.Write([]byte(`{"top":[]}`))
+			return
+		}
+		w.Header().Set("content-type", "application/json")
+		w.Write(b)
+	})
+	// Matchmaking: a host posts its room (?room=), a joiner asks for the closest waiting host (no room).
+	mux.HandleFunc("/api/online/queue", func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		region := q.Get("region")
+		if region == "" {
+			region = "us"
+		}
+		body := map[string]any{"player": playerID(), "region": region, "ping": 999}
+		if p, err := strconv.Atoi(q.Get("ping")); err == nil {
+			body["ping"] = p
+		}
+		if room := q.Get("room"); room != "" && roomRe.MatchString(room) {
+			body["room"] = room
+		}
+		b, _, err := statsCall("POST", "/queue", body)
+		if err != nil {
+			w.Write([]byte(`{"none":true}`))
 			return
 		}
 		w.Header().Set("content-type", "application/json")
