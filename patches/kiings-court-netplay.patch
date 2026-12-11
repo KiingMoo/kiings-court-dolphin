@@ -148,7 +148,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.h b/Source/Core/DolphinQt/MainWindo
    void NetPlayQuit();
 diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
 --- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 03:31:53.230024980 +0000
-+++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 07:44:34.016459631 +0000
++++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 07:44:49.786493558 +0000
 @@ -23,6 +23,10 @@
  #include <QTextBrowser>
  
@@ -293,7 +293,17 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  }
  
  // NetPlayUI methods
-@@ -861,8 +951,19 @@
+@@ -805,7 +895,8 @@
+ void NetPlayDialog::AppendChat(const std::string& msg)
+ {
+   DisplayMessage(QString::fromStdString(msg), "");
+-  QApplication::alert(this);
++  if (std::getenv("KC_NETPLAY") == nullptr)
++    QApplication::alert(this);
+ }
+ 
+ void NetPlayDialog::OnMsgChangeGame(const NetPlay::SyncIdentifier& sync_identifier,
+@@ -861,8 +952,19 @@
    m_record_input_action->setEnabled(enabled);
  }
  
