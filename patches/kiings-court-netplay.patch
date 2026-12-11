@@ -1,6 +1,6 @@
 diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWindow.cpp
 --- a/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 03:31:53.212605808 +0000
-+++ b/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 03:32:32.401555135 +0000
++++ b/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 07:44:27.315099667 +0000
 @@ -14,10 +14,14 @@
  #include <QIcon>
  #include <QMimeData>
@@ -16,7 +16,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  #include <fmt/format.h>
  
  #include <future>
-@@ -259,8 +263,23 @@
+@@ -259,8 +263,28 @@
  
    InitCoreCallbacks();
  
@@ -29,6 +29,11 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
 +    Config::SetBaseOrCurrent(Config::NETPLAY_NETWORK_MODE,
 +                             std::string(use_hia ? "hostinputauthority" : "fixeddelay"));
 +    Config::SetBaseOrCurrent(Config::NETPLAY_CLIENT_BUFFER_SIZE, static_cast<u32>(3));
++    // Immersive start: the game gets its own full-screen window, and Dolphin's own windows stay invisible
++    // (the launcher shows its own match screen while the game loads).
++    Config::SetBaseOrCurrent(Config::MAIN_RENDER_TO_MAIN, false);
++    Config::SetBaseOrCurrent(Config::MAIN_FULLSCREEN, true);
++    setWindowOpacity(0.0);
 +  }
 +
    NetPlayInit();
@@ -40,7 +45,19 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  #ifdef USE_RETRO_ACHIEVEMENTS
    AchievementManager::GetInstance().Init(reinterpret_cast<void*>(winId()));
    if (AchievementManager::GetInstance().IsHardcoreModeActive())
-@@ -1755,6 +1774,77 @@
+@@ -1287,6 +1311,11 @@
+ 
+     m_render_widget->showNormal();
+     m_render_widget->restoreGeometry(m_render_widget_geometry);
++    if (std::getenv("KC_NETPLAY") != nullptr)
++    {
++      m_render_widget->raise();
++      m_render_widget->activateWindow();
++    }
+   }
+ }
+ 
+@@ -1755,6 +1784,77 @@
    return NetPlayJoin();
  }
  
@@ -131,7 +148,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.h b/Source/Core/DolphinQt/MainWindo
    void NetPlayQuit();
 diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
 --- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 03:31:53.230024980 +0000
-+++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 03:32:16.030487666 +0000
++++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 07:44:34.016459631 +0000
 @@ -23,6 +23,10 @@
  #include <QTextBrowser>
  
@@ -143,7 +160,51 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  #include <utility>
  
  #ifdef HAS_LIBMGBA
-@@ -616,6 +620,51 @@
+@@ -92,6 +96,8 @@
+ }
+ }  // namespace
+ 
++static void KcPhase(const char* phase);
++
+ NetPlayDialog::NetPlayDialog(const GameListModel& game_list_model,
+                              StartGameCallback start_game_callback, QWidget* parent)
+     : QDialog(parent), m_game_list_model(game_list_model),
+@@ -396,6 +402,13 @@
+   });
+ 
+   connect(&Settings::Instance(), &Settings::EmulationStateChanged, this, [this](Core::State state) {
++    if (std::getenv("KC_NETPLAY") != nullptr)
++    {
++      if (state == Core::State::Running)
++        KcPhase("playing");
++      else if (state == Core::State::Uninitialized)
++        KcPhase("ended");
++    }
+     if (isVisible())
+     {
+       GameStatusChanged(state != Core::State::Uninitialized);
+@@ -546,6 +559,14 @@
+ 
+   SetOptionsEnabled(true);
+ 
++  if (std::getenv("KC_NETPLAY") != nullptr)
++  {
++    // invisible: a see-through 1 pixel window that takes no clicks and never takes focus
++    setWindowFlags(windowFlags() | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus |
++                   Qt::WindowTransparentForInput);
++    setWindowOpacity(0.0);
++    resize(1, 1);
++  }
+   QDialog::show();
+   UpdateGUI();
+ }
+@@ -612,10 +633,56 @@
+   const auto players = client->GetPlayers();
+ 
+   if (static_cast<int>(players.size()) != m_player_count && m_player_count != 0)
+-    QApplication::alert(this);
++    if (std::getenv("KC_NETPLAY") == nullptr)
++      QApplication::alert(this);
  
    m_player_count = static_cast<int>(players.size());
  
@@ -195,7 +256,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
    const int selection_pid = m_players_list->currentItem() ?
                                  m_players_list->currentItem()->data(Qt::UserRole).toInt() :
                                  -1;
-@@ -688,6 +737,11 @@
+@@ -688,6 +755,11 @@
    if (!server)
      return;
  
@@ -207,7 +268,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
    const bool is_local_ip_selected = m_room_box->currentIndex() > (m_use_traversal ? 1 : 0);
    if (is_local_ip_selected)
    {
-@@ -754,6 +808,24 @@
+@@ -754,6 +826,24 @@
      m_hostcode_action_button->setText(tr("Copy"));
      m_is_copy_button_retry = false;
    }
@@ -232,3 +293,23 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  }
  
  // NetPlayUI methods
+@@ -861,8 +951,19 @@
+   m_record_input_action->setEnabled(enabled);
+ }
+ 
++// Kiing's Court: tell the launcher which stage the match is in (starting / playing / ended).
++static void KcPhase(const char* phase)
++{
++  if (const char* st = std::getenv("KC_NETPLAY_STATUS"))
++  {
++    std::ofstream f(std::string(st) + ".phase", std::ios::trunc);
++    f << phase << "\n";
++  }
++}
++
+ void NetPlayDialog::OnMsgStartGame()
+ {
++  KcPhase("starting");
+   DisplayMessage(tr("Started game"), "green");
+ 
+   g_netplay_chat_ui =
