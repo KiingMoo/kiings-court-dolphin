@@ -156,3 +156,10 @@
 #kcIntro.s1 .pc.l.focus{transform:rotateY(8deg) translateZ(90px) scale(1.07)}
 #kcIntro.s1 .pc.r.focus{transform:rotateY(-8deg) translateZ(90px) scale(1.07)}
 #kcIntro .pc.dim{filter:brightness(.62) saturate(.8)}
+
+/* 2K-style glowing blue edge loading bar */
+#kcIntro .lb{border:2px solid rgba(120,200,255,.55);background:linear-gradient(180deg,rgba(4,10,24,.85),rgba(10,24,52,.7));box-shadow:0 0 0 3px rgba(0,0,0,.4),0 0 22px rgba(58,160,255,.55),inset 0 0 14px rgba(58,160,255,.25)}
+#kcIntro .lb-fill{background:linear-gradient(90deg,#0a3f9e,#1a7dff 55%,#7fd9ff);box-shadow:0 0 30px rgba(60,170,255,.95),0 0 60px rgba(40,120,255,.6)}
+#kcIntro .lb-fill::before{background:linear-gradient(90deg,transparent,#d8f4ff);width:34px;opacity:1;filter:blur(2px)}
+#kcIntro .lb-fill::after{background:repeating-linear-gradient(115deg,rgba(255,255,255,.2) 0 10px,transparent 10px 26px)}
+#kcIntro .lb::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#8fe0ff,transparent);box-shadow:0 0 14px #5cc8ff}

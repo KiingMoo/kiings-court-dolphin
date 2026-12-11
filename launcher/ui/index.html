@@ -1700,13 +1700,41 @@ window.kcWon=function(w){fetch('/api/online/report?winner='+w).then(r=>r.json())
 setInterval(function(){
 fetch('/api/online/role').then(r=>r.json()).then(function(j){
 if(j.role&&j.room!==last){last=j.room;role=j.role;asked=false;reported=false;
-show('You are <span style="color:#ffb04a">'+(role==='home'?'HOME (host)':'AWAY (joined)')+'</span>');setTimeout(function(){if(!asked)box.style.display='none'},5000)}
+window.kcSide(role)}
 if(!role)return;
 fetch('/api/online/score').then(r=>r.json()).then(function(s){
 if(s&&s.ok&&s.final&&!asked&&!reported){asked=true;
 show('Game over. Who won?<br><button onclick="kcWon(\'home\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">HOME</button><button onclick="kcWon(\'away\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">AWAY</button>')}
 }).catch(function(){})}).catch(function(){})},3000);
 }catch(e){}})();
+</script>
+<style id="sidecss">
+#kcSide{position:fixed;inset:0;z-index:99998;display:none;align-items:center;justify-content:center;flex-direction:column;gap:22px;background:radial-gradient(120% 90% at 50% 0%,#14213a,#05070f 70%);color:#fff;font-family:system-ui,sans-serif;perspective:1300px;opacity:0;transition:opacity .45s}
+#kcSide.on{opacity:1}
+#kcSide h1{margin:0;font:400 clamp(30px,5vw,56px)/1 Impact,system-ui;letter-spacing:.08em;text-shadow:0 0 30px rgba(255,150,60,.5)}
+#kcSide .sub{font:600 13px system-ui;letter-spacing:.3em;color:#9fb4d6;text-transform:uppercase;margin-top:-10px}
+#kcSide .row{display:flex;gap:clamp(14px,3vw,44px);align-items:center;justify-content:center;transform-style:preserve-3d;flex-wrap:wrap}
+#kcSide .sd{width:clamp(180px,24vw,300px);padding:22px 18px;border-radius:22px;text-align:center;background:linear-gradient(160deg,rgba(40,50,86,.85),rgba(8,12,26,.9));border:1px solid rgba(255,255,255,.18);box-shadow:0 34px 60px #000c,inset 0 1px 0 #fff3;opacity:.4;filter:saturate(.5);transition:all .6s cubic-bezier(.22,.9,.24,1)}
+#kcSide .sd b{display:block;font:400 clamp(34px,4.4vw,56px)/1 Impact,system-ui;letter-spacing:.06em}
+#kcSide .sd small{display:block;margin-top:8px;font:700 11px system-ui;letter-spacing:.22em;color:#aab}
+#kcSide .sd.h{transform:rotateY(18deg)}#kcSide .sd.a{transform:rotateY(-18deg)}
+#kcSide .sd.me{opacity:1;filter:none;transform:rotateY(0) translateZ(70px) scale(1.12)}
+#kcSide .sd.h.me{border-color:#ff8a1f;box-shadow:0 34px 70px #000c,0 0 60px rgba(255,138,31,.55),inset 0 1px 0 #fff4}
+#kcSide .sd.a.me{border-color:#3ac8ff;box-shadow:0 34px 70px #000c,0 0 60px rgba(58,200,255,.5),inset 0 1px 0 #fff4}
+#kcSide .sd.h b{color:#ffb35c}#kcSide .sd.a b{color:#7fdcff}
+#kcSide .pad{width:clamp(170px,22vw,300px);margin:0 auto 6px;display:block;filter:drop-shadow(0 22px 22px #000c);transform:translateZ(40px) rotateX(10deg);animation:sdFloat 3.2s ease-in-out infinite alternate}
+@keyframes sdFloat{from{transform:translateZ(40px) rotateX(10deg) translateY(0)}to{transform:translateZ(40px) rotateX(6deg) translateY(-10px)}}
+#kcSide .tip{max-width:560px;text-align:center;font:500 15px/1.5 system-ui;color:#cdd8ee}
+#kcSide button{padding:13px 34px;border:0;border-radius:14px;font:800 15px system-ui;letter-spacing:.14em;color:#fff;cursor:pointer;background:linear-gradient(#ffb04a,#c4561a);box-shadow:0 6px 0 #7a2f0a,0 12px 22px #000a,inset 0 1px 0 #fff6}
+#kcSide button:active{transform:translateY(4px);box-shadow:0 2px 0 #7a2f0a}
+</style>
+<script>
+window.kcSide=function(role){try{var o=document.getElementById('kcSide');if(!o){o=document.createElement('div');o.id='kcSide';document.body.appendChild(o)}
+var home=role==='home';
+o.innerHTML='<h1>PICK YOUR SIDE</h1><div class="sub">'+(home?'You hosted the court':'You joined your rival\'s court')+'</div><div class="row"><div class="sd h'+(home?' me':'')+'"><b>HOME</b><small>'+(home?'YOU ARE HERE':'YOUR RIVAL')+'</small></div><img class="pad" src="/ps5.png" alt="PS5 controller"><div class="sd a'+(!home?' me':'')+'"><b>AWAY</b><small>'+(!home?'YOU ARE HERE':'YOUR RIVAL')+'</small></div></div><div class="tip">'+(home?'The host takes the HOME side.':'Whoever joins second takes the AWAY side.')+' In the game, choose your team on your side with your controller. When it is over, you will both confirm who won.</div><button id="kcSideGo">GOT IT</button>';
+o.style.display='flex';requestAnimationFrame(function(){o.classList.add('on')});
+var close=function(){o.classList.remove('on');setTimeout(function(){o.style.display='none'},450)};
+document.getElementById('kcSideGo').onclick=close;setTimeout(close,25000)}catch(e){}};
 </script>
 <style id="lbcss">#lbBtn{position:fixed;left:16px;bottom:16px;z-index:99990;padding:10px 16px;border:0;border-radius:14px;font:700 14px system-ui;color:#fff;cursor:pointer;background:linear-gradient(#ffb04a,#c4561a);box-shadow:0 6px 0 #7a2f0a,0 12px 22px #000a,inset 0 1px 0 #fff6;transform:perspective(500px) rotateX(8deg)}#lbBtn:active{transform:perspective(500px) rotateX(8deg) translateY(4px);box-shadow:0 2px 0 #7a2f0a,0 6px 12px #000a}#lbBox{position:fixed;inset:0;z-index:99995;display:none;align-items:center;justify-content:center;background:#000a;backdrop-filter:blur(6px);perspective:1200px}#lbCard{width:min(520px,92vw);max-height:80vh;overflow:auto;padding:20px;border-radius:22px;color:#fff;font:14px system-ui;background:linear-gradient(160deg,#2b3252,#0d1020 70%);border:1px solid #ffb04a;box-shadow:0 30px 60px #000c,inset 0 1px 0 #fff3;transform:rotateX(6deg)}#lbCard h2{margin:0 0 4px;font-size:22px;letter-spacing:.5px;text-shadow:0 3px 0 #0008}.lbr{display:grid;grid-template-columns:34px 1fr 70px 60px 60px;gap:8px;align-items:center;padding:9px 10px;margin:6px 0;border-radius:12px;background:linear-gradient(#ffffff18,#ffffff06);box-shadow:0 3px 0 #0006}.lbr b{color:#ffb04a}.lbme{background:linear-gradient(#ffb04a55,#c4561a33)}</style>
 <button id="lbBtn" onclick="kcLB()">LEADERBOARD</button><div id="lbBox" onclick="if(event.target===this)this.style.display='none'"><div id="lbCard"></div></div>
