@@ -14,4 +14,17 @@ func tuneDolphin() {
 	setIni(gfx, "Settings", "WaitForShadersBeforeStarting", "True")
 	setIni(gfx, "Settings", "ShaderPrecompilerThreads", "-1")
 	setIni(dolphinIni(), "Core", "FastDiscSpeed", "True")
+	// Picture quality (chosen in Extras): Dolphin internal resolution scale. 6 = 6x native, about 4K.
+	// Not verified on real machines: heavy on weak graphics cards, so the default stays standard.
+	switch loadPicks().Quality {
+	case "4k":
+		setIni(gfx, "Settings", "EFBScale", "6")
+		setIni(gfx, "Settings", "MaxAnisotropy", "4")
+		setIni(gfx, "Settings", "HiresTextures", "True")
+	case "hd":
+		setIni(gfx, "Settings", "EFBScale", "3")
+		setIni(gfx, "Settings", "MaxAnisotropy", "2")
+	default:
+		setIni(gfx, "Settings", "EFBScale", "1")
+	}
 }

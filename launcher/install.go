@@ -230,6 +230,9 @@ func doInstall(c Choice) error {
 			return err
 		}
 		patched = out
+		if aerr := applyPicks(out); aerr != nil {
+			logf("picks: %v", aerr)
+		}
 	}
 	setPct(88)
 	// 5. firewall

@@ -22,10 +22,10 @@ import (
 //go:embed ui/index.html ui/intro.css ui/intro.js ui/fonts
 var uiFS embed.FS
 
-//go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp
+//go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json
 var assetFS embed.FS
 
-var version = "GC 1.0 TEST 45"
+var version = "GC 1.0 TEST 46"
 var logger *log.Logger
 
 var (
@@ -87,6 +87,7 @@ func main() {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write(b)
 	})
+	registerOffline(mux)
 	mux.HandleFunc("/api/launcher/status", func(w http.ResponseWriter, r *http.Request) { jsonOut(w, lnch.snapshot()) })
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
 		_, termsOK := os.Stat(filepath.Join(dataDir(), "terms_ok"))

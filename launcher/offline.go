@@ -1,0 +1,373 @@
+package main
+
+import (
+	"embed"
+	"bytes"
+	"compress/zlib"
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+)
+
+// Play Offline: the player's picks (ball now; shoes, clothing, courts and more are added the same way).
+// Picks are saved on disk, survive launcher updates, and are written into the player's own Kiing's Court
+// copy of the game in place, so applying takes a moment instead of rebuilding a 1.4 GB file.
+
+type offlinePicks struct {
+	Ball    string         `json:"ball"`
+	Legends map[string]int `json:"legends"`
+	ShoeP   string         `json:"shoeP"`
+	ShoeS   string         `json:"shoeS"`
+	Courts  map[string]courtPick `json:"courts"`
+	Quality string         `json:"quality"`
+}
+
+//go:embed assets/ballprev
+var ballPrevFS embed.FS
+
+var offMu sync.Mutex
+
+func picksFile() string { return filepath.Join(dataDir(), "offline.json") }
+
+func loadPicks() offlinePicks {
+	p := offlinePicks{Ball: "orange"}
+	if b, err := os.ReadFile(picksFile()); err == nil {
+		json.Unmarshal(b, &p)
+	}
+	if p.Ball == "" {
+		p.Ball = "orange"
+	}
+	return p
+}
+
+func savePicks(p offlinePicks) error {
+	b, _ := json.MarshalIndent(p, "", " ")
+	return os.WriteFile(picksFile(), b, 0o644)
+}
+
+type ballPatch struct {
+	off  uint32
+	data []byte
+}
+
+// ballPatches reads one ball's art out of the built-in ball pack.
+func ballPatches(key string) ([]ballPatch, error) {
+	raw, err := assetFS.ReadFile("assets/balls100.kcb")
+	if err != nil || len(raw) < 8 || string(raw[:4]) != "KCB1" {
+		return nil, errors.New("the ball pack is missing")
+	}
+	zr, err := zlib.NewReader(bytes.NewReader(raw[4:]))
+	if err != nil {
+		return nil, err
+	}
+	b, err := io.ReadAll(zr)
+	if err != nil {
+		return nil, err
+	}
+	n := int(binary.BigEndian.Uint32(b[0:4]))
+	p := 4
+	for i := 0; i < n; i++ {
+		if p+34 > len(b) {
+			break
+		}
+		k := strings.TrimRight(string(b[p:p+32]), "\x00")
+		cnt := int(binary.BigEndian.Uint16(b[p+32:]))
+		p += 34
+		var out []ballPatch
+		for j := 0; j < cnt; j++ {
+			off := binary.BigEndian.Uint32(b[p:])
+			ln := int(binary.BigEndian.Uint32(b[p+4:]))
+			p += 8 + 20
+			out = append(out, ballPatch{off, b[p : p+ln]})
+			p += ln
+		}
+		if k == key {
+			return out, nil
+		}
+	}
+	return nil, errors.New("unknown ball: " + key)
+}
+
+// applyPicks writes the saved picks into the player's Kiing's Court copy of the game.
+func applyPicks(game string) error {
+	offMu.Lock()
+	defer offMu.Unlock()
+	if game == "" {
+		return errors.New("no game copy yet")
+	}
+	pk := loadPicks()
+	ps, err := ballPatches(pk.Ball)
+	if err != nil {
+		logf("picks: %v", err)
+		return err
+	}
+	f, err := os.OpenFile(game, os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	fst, err := readFST(f)
+	if err != nil {
+		return err
+	}
+	write := func(file string, list []ballPatch) error {
+		fl, ok := fst[file]
+		if !ok {
+			return errors.New("this game copy is missing " + file)
+		}
+		for _, x := range list {
+			if int64(x.off)+int64(len(x.data)) > fl.size {
+				return errors.New("the art does not fit this game copy")
+			}
+			if _, err := f.WriteAt(x.data, fl.off+int64(x.off)); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := write("xf/xf000003", ps); err != nil {
+		return err
+	}
+	if err := applyCourts(f, fst, pk); err != nil {
+		logf("courts: %v", err)
+	}
+	if err := applyShoes(f, fst, pk); err != nil {
+		logf("shoes: %v", err)
+	}
+	if len(pk.Legends) > 0 {
+		pack, err := loadOutfits()
+		if err == nil {
+			for slot, n := range pk.Legends {
+				if list := pack[slot+":"+strconv.Itoa(n)]; list != nil {
+					if err := write("xf/xf000002", list); err != nil {
+						return err
+					}
+				}
+			}
+		} else {
+			logf("outfits: %v", err)
+		}
+	}
+	return nil
+}
+
+// loadOutfits reads the Street Legends outfit pack: "slot:colorway" -> art patches.
+func loadOutfits() (map[string][]ballPatch, error) {
+	raw, err := assetFS.ReadFile("assets/outfits.kcc")
+	if err != nil || len(raw) < 8 || string(raw[:4]) != "KCC1" {
+		return nil, errors.New("the outfit pack is missing")
+	}
+	zr, err := zlib.NewReader(bytes.NewReader(raw[4:]))
+	if err != nil {
+		return nil, err
+	}
+	b, err := io.ReadAll(zr)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]ballPatch{}
+	nl := int(binary.BigEndian.Uint16(b[0:2]))
+	p := 2
+	for i := 0; i < nl; i++ {
+		slot := int(binary.BigEndian.Uint16(b[p:]))
+		ncw := int(binary.BigEndian.Uint16(b[p+2:]))
+		p += 4
+		for c := 0; c < ncw; c++ {
+			cnt := int(binary.BigEndian.Uint16(b[p:]))
+			p += 2
+			var list []ballPatch
+			for j := 0; j < cnt; j++ {
+				off := binary.BigEndian.Uint32(b[p:])
+				ln := int(binary.BigEndian.Uint32(b[p+4:]))
+				p += 8
+				list = append(list, ballPatch{off, b[p : p+ln]})
+				p += ln
+			}
+			out[strconv.Itoa(slot)+":"+strconv.Itoa(c)] = list
+		}
+	}
+	return out, nil
+}
+
+func gameCopy() string {
+	if l := loadLast(); l != nil && l.Patched != "" {
+		if _, err := os.Stat(l.Patched); err == nil {
+			return l.Patched
+		}
+	}
+	return ""
+}
+
+func registerOffline(mux *http.ServeMux) {
+	mux.HandleFunc("/api/offline/quality", func(w http.ResponseWriter, r *http.Request) {
+		p := loadPicks()
+		if q := r.URL.Query().Get("q"); r.Method == "POST" && (q == "std" || q == "hd" || q == "4k") {
+			p.Quality = q
+			savePicks(p)
+		}
+		if p.Quality == "" {
+			p.Quality = "std"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"quality": p.Quality})
+	})
+	mux.HandleFunc("/api/offline/ballprev/", func(w http.ResponseWriter, r *http.Request) {
+		name := filepath.Base(r.URL.Path)
+		b, err := ballPrevFS.ReadFile("assets/ballprev/" + name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write(b)
+	})
+	mux.HandleFunc("/api/offline/balls", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := assetFS.ReadFile("assets/balls100.json")
+		var list any
+		json.Unmarshal(b, &list)
+		jsonOut(w, map[string]any{"balls": list, "pick": loadPicks().Ball, "ready": gameCopy() != ""})
+	})
+	mux.HandleFunc("/api/offline/legends", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := assetFS.ReadFile("assets/legends.json")
+		var list any
+		json.Unmarshal(b, &list)
+		jsonOut(w, map[string]any{"legends": list, "picks": loadPicks().Legends, "ready": gameCopy() != ""})
+	})
+	mux.HandleFunc("/api/offline/legend", func(w http.ResponseWriter, r *http.Request) {
+		slot := r.URL.Query().Get("slot")
+		n, err := strconv.Atoi(r.URL.Query().Get("cw"))
+		if err != nil || n < 0 || n > 200 {
+			http.Error(w, "bad colorway", 400)
+			return
+		}
+		pack, perr := loadOutfits()
+		if perr != nil || pack[slot+":"+strconv.Itoa(n)] == nil {
+			http.Error(w, "that outfit is not in the pack", 400)
+			return
+		}
+		p := loadPicks()
+		if p.Legends == nil {
+			p.Legends = map[string]int{}
+		}
+		p.Legends[slot] = n
+		if err := savePicks(p); err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		applied := false
+		if g := gameCopy(); g != "" {
+			if err := applyPicks(g); err != nil {
+				http.Error(w, "Saved your pick, but could not put it in the game yet: "+err.Error(), 500)
+				return
+			}
+			applied = true
+		}
+		jsonOut(w, map[string]any{"ok": true, "applied": applied})
+	})
+	mux.HandleFunc("/api/offline/shoes", func(w http.ResponseWriter, r *http.Request) {
+		p := loadPicks()
+		jsonOut(w, map[string]any{"p": p.ShoeP, "s": p.ShoeS, "ready": gameCopy() != ""})
+	})
+	mux.HandleFunc("/api/offline/shoe", func(w http.ResponseWriter, r *http.Request) {
+		pp, ss := r.URL.Query().Get("p"), r.URL.Query().Get("s")
+		if pp != "" {
+			if _, _, _, ok := hexRGB(pp); !ok {
+				http.Error(w, "bad color", 400)
+				return
+			}
+			if _, _, _, ok := hexRGB(ss); !ok {
+				http.Error(w, "bad color", 400)
+				return
+			}
+		}
+		p := loadPicks()
+		p.ShoeP, p.ShoeS = pp, ss
+		if err := savePicks(p); err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		applied := false
+		if g := gameCopy(); g != "" {
+			if err := applyPicks(g); err != nil {
+				http.Error(w, "Saved your pick, but could not put it in the game yet: "+err.Error(), 500)
+				return
+			}
+			applied = true
+		}
+		jsonOut(w, map[string]any{"ok": true, "applied": applied})
+	})
+	mux.HandleFunc("/api/offline/courts", func(w http.ResponseWriter, r *http.Request) {
+		jsonOut(w, map[string]any{"courts": courtDefs, "picks": loadPicks().Courts, "ready": gameCopy() != ""})
+	})
+	mux.HandleFunc("/api/offline/court", func(w http.ResponseWriter, r *http.Request) {
+		key, fc, lc := r.URL.Query().Get("key"), r.URL.Query().Get("f"), r.URL.Query().Get("l")
+		known := false
+		for _, c := range courtDefs {
+			known = known || c.Key == key
+		}
+		if !known {
+			http.Error(w, "unknown court", 400)
+			return
+		}
+		p := loadPicks()
+		if p.Courts == nil {
+			p.Courts = map[string]courtPick{}
+		}
+		if fc == "" {
+			delete(p.Courts, key)
+		} else {
+			if _, _, _, ok := hexRGB(fc); !ok {
+				http.Error(w, "bad color", 400)
+				return
+			}
+			if _, _, _, ok := hexRGB(lc); !ok {
+				http.Error(w, "bad color", 400)
+				return
+			}
+			p.Courts[key] = courtPick{fc, lc}
+		}
+		if err := savePicks(p); err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		applied := false
+		if g := gameCopy(); g != "" {
+			if err := applyPicks(g); err != nil {
+				http.Error(w, "Saved your pick, but could not put it in the game yet: "+err.Error(), 500)
+				return
+			}
+			applied = true
+		}
+		jsonOut(w, map[string]any{"ok": true, "applied": applied})
+	})
+	mux.HandleFunc("/api/offline/ball", func(w http.ResponseWriter, r *http.Request) {
+		key := r.URL.Query().Get("key")
+		if _, err := ballPatches(key); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		p := loadPicks()
+		p.Ball = key
+		if err := savePicks(p); err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		applied := false
+		if g := gameCopy(); g != "" {
+			if err := applyPicks(g); err != nil {
+				http.Error(w, "Saved your pick, but could not put it in the game yet: "+err.Error(), 500)
+				return
+			}
+			applied = true
+		}
+		jsonOut(w, map[string]any{"ok": true, "applied": applied})
+	})
+}

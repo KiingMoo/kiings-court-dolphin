@@ -44,6 +44,9 @@ func playGame(mode, unlock string) (bool, string, error) {
 	}
 	if l.Patched != "" {
 		if _, err := os.Stat(l.Patched); err == nil {
+			if aerr := applyPicks(l.Patched); aerr != nil {
+				logf("picks: %v", aerr)
+			}
 			boot = l.Patched
 		}
 	}
