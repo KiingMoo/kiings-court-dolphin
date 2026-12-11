@@ -965,8 +965,8 @@ if(h.code&&(h.code!==lastCode||Date.now()-lastPost>10000)){lastCode=h.code;lastP
 
 const rowsEl=()=>$("lbRows");let curBoard="casual";
 function loadLb(){if(!cfg)return;fetch(cfg.server+"/leaderboard?board="+curBoard+"&id="+cfg.id).then(r=>r.json()).then(d=>{const el=rowsEl();el.innerHTML="";const top=d.top.slice(0,8);
- for(let i=0;i<8;i++){const r=top[i],div=document.createElement("div");div.className="lbrow"+(r&&r.me?" me":"");const b=document.createElement("b");b.textContent=i+1;const sp=document.createElement("span");sp.textContent=r?r.name:"Open slot";if(r)sp.className="n";const em=document.createElement("em");em.textContent=r?r.elo:"–";if(r){const sm=document.createElement("small");sm.textContent=r.w+"-"+r.l;em.append(sm)}div.append(b,sp,em);el.append(div)}
- $("lbMine").textContent=d.mine?("You: #"+d.mine.rank+" · "+d.mine.elo+" · "+d.mine.w+"-"+d.mine.l):"Play a match to get on the board."}).catch(()=>{})}
+ for(let i=0;i<8;i++){const r=top[i],div=document.createElement("div");div.className="lbrow"+(r&&r.me?" me":"");const b=document.createElement("b");b.textContent=r?(r.rank||"–"):i+1;const sp=document.createElement("span");sp.textContent=r?r.name:"Open slot";if(r)sp.className="n";const em=document.createElement("em");em.textContent=r?r.elo:"–";if(r){const sm=document.createElement("small");sm.textContent=r.w+"-"+r.l+" · "+r.pct+"%"+(r.placing?" · placing":"");em.append(sm)}div.append(b,sp,em);el.append(div)}
+ $("lbMine").textContent=d.mine?(d.mine.placing?("You: placing · "+d.mine.w+"-"+d.mine.l+" · play "+Math.max(0,(d.minGames||10)-d.mine.w-d.mine.l)+" more to rank"):("You: #"+d.mine.rank+" · "+d.mine.pct+"% · "+d.mine.w+"-"+d.mine.l)):"Play a match to get on the board."}).catch(()=>{})}
 document.querySelectorAll("#lbTabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#lbTabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");curBoard=b.dataset.b;loadLb()});
 let repT=null,dolT=null;function showRep(){$("onRep").hidden=false;clearInterval(dolT);let seen=false;dolT=setInterval(()=>{api("/api/online/dolphin").then(d=>{if(d.running)seen=true;else if(seen){clearInterval(dolT);$("rMsg").textContent="Game over. Your result is being counted automatically.";$("onRep").classList.add("pulse")}}).catch(()=>{})},3000)}
 document.querySelectorAll("#onBtns .kcard[data-m]").forEach(b=>b.onclick=()=>search(b.dataset.m,+b.dataset.s));
@@ -975,15 +975,16 @@ $("onBack").onclick=()=>{if(cfg)stop();clearInterval(beat);$("so").hidden=true;$
 })();
 /* ---------- rep system ---------- */
 (function(){
-const TN=["Grunt","Hooper","Baller","Street Legend"];
-const need=L=>L<=1?0:Math.round(200*Math.pow(L-1,1.8)/10)*10,MAXL=20;
+const TN=["Rookie","Bench Warmer","Hooper","Playground Star","Court General","Cage King","People's Champ","Hall of Famer","Icon","Street Legend"];
+const need=L=>L<=1?0:Math.round(160*Math.pow(L-1,1.8)/10)*10,MAXL=46;
 const lvOf=r=>{let L=1;for(let i=2;i<=MAXL;i++)if(r>=need(i))L=i;return L};
-const nm=L=>TN[Math.floor((L-1)/5)]+" "+((L-1)%5+1);
-const REW=L=>{const t=TN[Math.floor((L-1)/5)],k=(L-1)%5;return [["New "+t+" badge and name color"],["Profile banner: "+t],["Ball skin pick"],["Court color pick"],["Title: "+t+" + animated badge"]][k].concat(L===1?["Welcome to the Court!"]:[])};
+const nm=L=>L>=46?"Street Legend":TN[Math.floor((L-1)/5)]+" "+((L-1)%5+1);
+const UNL={1:["Ball Shop opens: 10 balls"],2:["10 more balls"],3:["Clothing Store opens: 10 looks per legend"],4:["More balls"],5:["Full Clothing Store: all 40 looks"],7:["Courts open: color presets"],8:["More balls"],10:["Shoe Store opens"],12:["More balls"],14:["More balls"],16:["Shoe creator: your own colors"],17:["Court creator: your own colors"],18:["Share codes"],20:["More balls"],25:["More balls"],30:["Rare ball set"],35:["Rare ball set"],40:["Premium frame and mascot"],45:["Icon mascot and animated frame"],46:["Everything unlocked","Street Legend title, mascot and gold frame"]};
+const REW=L=>{const t=L>=46?"Street Legend":TN[Math.floor((L-1)/5)],k=(L-1)%5;const u=(UNL[L]||[]).slice();return u.concat(k===0&&L<46?["New "+t+" badge and name color"]:[],k===4&&L<46?["Title: "+t+" + animated badge"]:[],L===1?["Welcome to the Court!"]:[])};
 let gid=0;
 function starPath(cx,cy,R,r){let p="";for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;p+=(i?"L":"M")+(cx+q*Math.cos(a)).toFixed(1)+" "+(cy+q*Math.sin(a)).toFixed(1)}return p+"Z"}
 /* 2K-style icon set: jersey / basketball / star / crown, number on each */
-function badge(L){const t=Math.floor((L-1)/5),n=(L-1)%5+1,g="bg"+(++gid);
+function badge(L){const T=Math.min(9,Math.floor((L-1)/5)),t=[0,0,1,1,2,2,3,3,3,3][T],n=L>=46?"★":(L-1)%5+1,hue=[0,170,0,200,0,150,0,110,250,0][T],g="bg"+(++gid);
  const txt=(y,sz)=>`<text x="32" y="${y}" text-anchor="middle" font-size="${sz}" font-weight="900" fill="#fff" stroke="#000" stroke-opacity=".55" stroke-width="1.6" paint-order="stroke" font-family="Arial Black,Impact,Arial">${n}</text>`;
  let defs,body;
  if(t===0){defs=`<linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8805a"/><stop offset=".55" stop-color="#8a5636"/><stop offset="1" stop-color="#4f2c18"/></linearGradient>`;
@@ -994,7 +995,7 @@ function badge(L){const t=Math.floor((L-1)/5),n=(L-1)%5+1,g="bg"+(++gid);
   body=`<path d="${starPath(32,34,30,13)}" fill="url(#${g})" stroke="#7a3a05" stroke-width="2.4" stroke-linejoin="round"/><path d="${starPath(32,34,22,9.5)}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" stroke-linejoin="round"/>`+txt(43,22)}
  else{defs=`<linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset=".5" stop-color="#f6b92c"/><stop offset="1" stop-color="#bf6d0e"/></linearGradient><linearGradient id="${g}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset="1" stop-color="#9c1010"/></linearGradient>`;
   body=`<path d="M7 50L4 20L19 33L32 11L45 33L60 20L57 50Z" fill="url(#${g})" stroke="#7a3a05" stroke-width="2.2" stroke-linejoin="round"/><circle cx="4" cy="17" r="3.6" fill="url(#${g})" stroke="#7a3a05" stroke-width="1.6"/><circle cx="32" cy="8" r="3.8" fill="url(#${g})" stroke="#7a3a05" stroke-width="1.6"/><circle cx="60" cy="17" r="3.6" fill="url(#${g})" stroke="#7a3a05" stroke-width="1.6"/><path d="M7 47H57L58 57Q32 61 6 57Z" fill="url(#${g}r)" stroke="#7a3a05" stroke-width="2" stroke-linejoin="round"/><path d="M9 51H55" stroke="#ffd0d0" stroke-opacity=".6" stroke-width="1.2"/><path d="M20 30L32 14" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>`+txt(43,21)}
- return `<svg viewBox="0 0 64 64"><defs>${defs}</defs><g style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))">${body}</g></svg>`}
+ return `<svg viewBox="0 0 64 64"><defs>${defs}</defs><g style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))${hue?" hue-rotate("+hue+"deg)":""}${L>=46?" drop-shadow(0 0 6px #ffd24a)":""}">${body}</g></svg>`}
 /* sound (original synthesized effects) */
 let AC=null,muted=false;try{muted=localStorage.getItem("kcmute")==="1"}catch(e){}
 const ac=()=>{if(!AC)try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}return AC};
@@ -1013,7 +1014,7 @@ function drawBar(r,anim){const L=lvOf(r),p=pct(r);$("rbL").innerHTML=badge(L);$(
  $("rbF").style.width=(p*100).toFixed(1)+"%";const bar=$("repBar");bar.classList.remove("fill","near");void bar.offsetWidth;if(anim)bar.classList.add("fill");
  const near=p>=.9&&L<MAXL;bar.classList.toggle("near",near);sfx.rumble(near);
  $("rbTxt").textContent=L>=MAXL?"Top level reached":(r-need(L))+" / "+(need(L+1)-need(L))+" rep to "+nm(L+1)}
-function drawLadder(r){const L=lvOf(r),el=$("rpLadder");el.innerHTML="";for(let t=3;t>=0;t--){const row=document.createElement("div");row.className="rprow";const tn=document.createElement("div");tn.className="tn";tn.textContent=TN[t];row.append(tn);
+function drawLadder(r){const L=lvOf(r),el=$("rpLadder");el.innerHTML="";{const row=document.createElement("div");row.className="rprow";const tn=document.createElement("div");tn.className="tn";tn.textContent=TN[9];row.append(tn);const d=document.createElement("div");d.className="lv"+(46>L?" locked":"")+(46===sel?" sel":"");d.innerHTML=badge(46);d.title=nm(46);d.onclick=()=>{sel=46;drawLadder(r);drawRew()};row.append(d);el.append(row)}for(let t=8;t>=0;t--){const row=document.createElement("div");row.className="rprow";const tn=document.createElement("div");tn.className="tn";tn.textContent=TN[t];row.append(tn);
  for(let k=1;k<=5;k++){const lv=t*5+k,d=document.createElement("div");d.className="lv"+(lv>L?" locked":"")+(lv===sel?" sel":"");d.innerHTML=badge(lv);d.title=nm(lv);d.onclick=()=>{sel=lv;drawLadder(r);drawRew()};row.append(d)}el.append(row)}}
 function drawRew(){$("rwTitle").textContent=nm(sel);$("rwList").innerHTML="";REW(sel).forEach(x=>{const li=document.createElement("li");li.textContent=x;$("rwList").append(li)})}
 function render(r,anim){rep=r;sel=lvOf(r);drawBar(r,anim);drawLadder(r);drawRew()}
@@ -1186,4 +1187,66 @@ document.querySelectorAll("#oTabs button").forEach(b=>b.addEventListener("click"
 fetch('/api/offline/quality').then(function(r){return r.json()}).then(function(j){show(j.quality)}).catch(function(){});
 b.addEventListener('click',function(e){var q=e.target.dataset&&e.target.dataset.q;if(!q)return;fetch('/api/offline/quality?q='+q,{method:'POST'}).then(function(r){return r.json()}).then(function(j){show(j.quality)})})})();</script><script>(function(){var g=document.getElementById('shGet');if(!g)return;var box=document.getElementById('shBox'),n=document.getElementById('shNote');
 g.onclick=function(){fetch('/api/offline/share').then(function(r){return r.json()}).then(function(j){box.value=j.code;box.select();n.textContent='Copy this code and send it.'}).catch(function(){n.textContent='Could not make a code.'})};
-document.getElementById('shUse').onclick=function(){fetch('/api/offline/import?code='+encodeURIComponent(box.value),{method:'POST'}).then(function(r){return r.ok?r.json():r.text().then(function(t){throw new Error(t)})}).then(function(){n.textContent='Done. Your looks are applied. Reopen the shop tabs to see them.'}).catch(function(e){n.textContent=e.message})}})();</script></body></html>
+document.getElementById('shUse').onclick=function(){fetch('/api/offline/import?code='+encodeURIComponent(box.value),{method:'POST'}).then(function(r){return r.ok?r.json():r.text().then(function(t){throw new Error(t)})}).then(function(){n.textContent='Done. Your looks are applied. Reopen the shop tabs to see them.'}).catch(function(e){n.textContent=e.message})}})();</script><style>
+#lkOv{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(255,150,40,.18),rgba(3,5,10,.94) 62%);backdrop-filter:blur(8px);animation:lkIn .35s ease}
+#lkOv[hidden]{display:none}
+@keyframes lkIn{from{opacity:0}to{opacity:1}}
+.lkCard{position:relative;width:min(440px,92vw);padding:34px 26px 26px;text-align:center;border-radius:26px;background:linear-gradient(160deg,#171d2b,#0b0f18);border:1px solid rgba(255,170,70,.35);box-shadow:0 30px 90px #000,0 0 80px rgba(255,140,30,.18) inset;overflow:hidden}
+.lkCard:before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent,rgba(255,170,60,.16),transparent 30%);animation:lkSpin 6s linear infinite}
+@keyframes lkSpin{to{transform:rotate(360deg)}}
+.lkCard>*{position:relative}
+.lkSvg{width:150px;height:150px;margin:0 auto;filter:drop-shadow(0 0 22px rgba(255,150,40,.55));animation:lkShake 2.6s ease-in-out infinite}
+@keyframes lkShake{0%,86%,100%{transform:none}88%{transform:rotate(-7deg)}90%{transform:rotate(6deg)}92%{transform:rotate(-4deg)}94%{transform:rotate(3deg)}}
+.lkH{font:900 13px/1 Inter,Arial;letter-spacing:.32em;color:#ffb35c;margin:14px 0 6px}
+.lkT{font:italic 800 30px/1.1 "Anton","Arial Black",Impact,sans-serif;color:#fff;text-transform:uppercase}
+.lkP{color:#aab2c4;margin:10px 0 16px;font-size:14px}
+.lkBar{height:12px;border-radius:9px;background:#0a0d14;border:1px solid #2a3144;overflow:hidden}
+.lkBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7a1a,#ffd24a);box-shadow:0 0 18px #ff9a2e;border-radius:9px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.lkN{font-size:12px;color:#8e97ab;margin-top:8px}
+.lkBtn{margin-top:18px;padding:12px 30px;border-radius:14px;border:0;font:800 14px Inter,Arial;letter-spacing:.12em;color:#1a0d00;background:linear-gradient(180deg,#ffd27a,#ff9a2e);cursor:pointer;box-shadow:0 8px 24px rgba(255,140,30,.35)}
+.lkOpen .lkSvg{animation:none}
+.lkOpen .shk{transform-origin:20px 52px;animation:lkPop .9s cubic-bezier(.2,1.4,.3,1) forwards}
+@keyframes lkPop{to{transform:translate(0,-20px) rotate(-38deg)}}
+#oTabs button.lkd{opacity:.62}
+#oTabs button.lkd:after{content:" \1F512";font-size:11px}
+.bcard.lkc,.ccard.lkc{position:relative;filter:grayscale(.85) brightness(.55);pointer-events:none}
+.bcard.lkc:after,.ccard.lkc:after{content:"\1F512";position:absolute;top:6px;right:8px;font-size:15px;filter:none}
+#lkCv{position:fixed;inset:0;z-index:10000;pointer-events:none}
+</style><script>
+(function(){
+const $=id=>document.getElementById(id);
+const TN=["Rookie","Bench Warmer","Hooper","Playground Star","Court General","Cage King","People's Champ","Hall of Famer","Icon","Street Legend"];
+const nm=L=>L>=46?"Street Legend":TN[Math.floor((L-1)/5)]+" "+((L-1)%5+1);
+const need=L=>L<=1?0:Math.round(160*Math.pow(L-1,1.8)/10)*10;
+const lvOf=r=>{let L=1;for(let i=2;i<=46;i++)if(r>=need(i))L=i;return L};
+const G={ball:[1,"Ball Shop"],cloth:[3,"Clothing Store"],shoe:[10,"Shoe Store"],court:[7,"Court Studio"],extra:[1,"Extras"],moves:[1,"Moves"]};
+const ballsAvail=L=>L>=45?100:Math.min(100,Math.round(10+(L-1)*2.05));
+const clothAvail=L=>L>=5?40:10;
+let rep=0,dev=false,cfg=null;
+try{rep=+localStorage.getItem("kcrep")||0}catch(e){}
+const LV=()=>dev?46:lvOf(rep);
+function chime(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[523,659,784,1047,1319].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.09;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+1);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+1.1)})}catch(e){}}
+function thud(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(110,c.currentTime);o.frequency.exponentialRampToValueAtTime(40,c.currentTime+.4);g.gain.setValueAtTime(.5,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.5);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.55)}catch(e){}}
+const lockSvg='<svg class="lkSvg" viewBox="0 0 100 100"><defs><linearGradient id="lkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#f5b82e"/><stop offset="1" stop-color="#9a520a"/></linearGradient><linearGradient id="lks" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8edf5"/><stop offset="1" stop-color="#6b7587"/></linearGradient></defs><g class="shk"><path d="M30 46V32a20 20 0 0 1 40 0v14" fill="none" stroke="url(#lks)" stroke-width="9" stroke-linecap="round"/></g><rect x="20" y="44" width="60" height="44" rx="10" fill="url(#lkg)" stroke="#5a2c04" stroke-width="3"/><circle cx="50" cy="64" r="6" fill="#3a1b02"/><rect x="47.5" y="66" width="5" height="12" rx="2" fill="#3a1b02"/><path d="M26 50h48" stroke="#fff" stroke-opacity=".4" stroke-width="2"/></svg>';
+const ov=document.createElement("div");ov.id="lkOv";ov.hidden=true;document.body.append(ov);
+function burst(){let cv=$("lkCv");if(!cv){cv=document.createElement("canvas");cv.id="lkCv";document.body.append(cv)}cv.width=innerWidth;cv.height=innerHeight;const c=cv.getContext("2d"),P=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,v=3+Math.random()*10;P.push({x:cv.width/2,y:cv.height*.42,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4,l:1,s:2+Math.random()*4,h:30+Math.random()*30})}
+ (function f(){c.clearRect(0,0,cv.width,cv.height);let any=false;P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.28;p.vx*=.99;p.l-=.012;if(p.l>0){any=true;c.globalAlpha=Math.max(0,p.l);c.fillStyle="hsl("+p.h+",100%,60%)";c.fillRect(p.x,p.y,p.s,p.s*1.6)}});if(any)requestAnimationFrame(f);else c.clearRect(0,0,cv.width,cv.height)})()}
+function showLock(key){const [min,name]=G[key],L=LV(),needR=need(min),pct=Math.min(100,Math.round(100*rep/Math.max(1,needR)));
+ ov.className="";ov.innerHTML='<div class="lkCard">'+lockSvg+'<div class="lkH">LOCKED</div><div class="lkT">'+name+'</div><div class="lkP">Reach <b>'+nm(min)+'</b> to unlock. You are <b>'+nm(L)+'</b>.</div><div class="lkBar"><i id="lkI"></i></div><div class="lkN">'+Math.max(0,needR-rep)+' rep to go. Win games online to rank up.</div><button class="lkBtn" id="lkX">GOT IT</button></div>';ov.hidden=false;thud();setTimeout(()=>{const i=$("lkI");if(i)i.style.width=pct+"%"},60);$("lkX").onclick=()=>{ov.hidden=true}}
+function showUnlock(items){ov.className="lkOpen";ov.innerHTML='<div class="lkCard">'+lockSvg+'<div class="lkH">UNLOCKED</div><div class="lkT">'+items.join(" &middot; ")+'</div><div class="lkP">New for you at '+nm(LV())+'.</div><button class="lkBtn" id="lkX">LET\'S GO</button></div>';ov.hidden=false;setTimeout(()=>{thud();chime();burst()},500);$("lkX").onclick=()=>{ov.hidden=true}}
+function paintTabs(){document.querySelectorAll("#oTabs button").forEach(b=>{const g=G[b.dataset.t];b.classList.toggle("lkd",!!g&&LV()<g[0])})}
+$("oTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const g=G[b.dataset.t];if(g&&LV()<g[0]){e.stopPropagation();e.preventDefault();showLock(b.dataset.t)}},true);
+let order=[];
+function lockBalls(){const g=$("bGrid");if(!g)return;const av=ballsAvail(LV());g.querySelectorAll(".bcard").forEach(c=>{const im=c.querySelector("img"),k=im&&(im.src.match(/ballprev\/([^.]+)\.png/)||[])[1],i=order.indexOf(k);c.classList.toggle("lkc",i>=av)})}
+fetch("/api/offline/balls").then(r=>r.json()).then(j=>{order=(j.balls||[]).map(b=>b.key);lockBalls()}).catch(()=>{});
+const gridEl=$("bGrid");if(gridEl)new MutationObserver(lockBalls).observe(gridEl,{childList:true});
+const cg=$("cGrid");function lockCloth(){const g=$("cGrid");if(!g)return;const av=clothAvail(LV());[...g.children].forEach((c,i)=>c.classList.toggle("lkc",i>=av))}
+document.querySelectorAll("#ot-cloth *").length;new MutationObserver(lockCloth).observe($("ot-cloth"),{childList:true,subtree:true});
+function apply(){paintTabs();lockBalls();lockCloth();const sh=$("ot-shoe"),cu=$("ot-court"),ex=$("ot-extra");[[sh,16],[cu,17],[ex,18]].forEach(([el,min])=>{if(!el)return;el.querySelectorAll("input[type=color], button").forEach(x=>{const t=(x.textContent||"")+" "+(x.id||"");if(/my colors|color|code/i.test(t)&&!/Original|original|Standard|Sharp|4K/.test(t)){const lock=LV()<min;x.disabled=lock;x.title=lock?"Unlocks at "+nm(min):""}})})}
+function sync(){fetch("/api/online/cfg").then(r=>r.json()).then(c=>{cfg=c;dev=c.dev==="1";return fetch(c.server+"/rep?id="+c.id)}).then(r=>r.json()).then(d=>{const before=LV(),old=(function(){try{return +localStorage.getItem("kclv")||0}catch(e){return 0}})();rep=d.rep||0;try{localStorage.setItem("kcrep",rep)}catch(e){}apply();const now=LV();
+ try{localStorage.setItem("kclv",now)}catch(e){}
+ if(old&&now>old&&!dev){const it=[];for(let l=old+1;l<=now;l++)(window.kcUnlocks&&window.kcUnlocks[l]||[]).forEach(x=>it.push(x));if(it.length)showUnlock(it.slice(0,3))}}).catch(()=>apply())}
+window.kcUnlocks={1:["Ball Shop"],3:["Clothing Store"],7:["Courts"],10:["Shoe Store"],16:["Shoe creator"],17:["Court creator"],18:["Share codes"]};
+apply();sync();setInterval(sync,60000);
+})();
+</script></body></html>
