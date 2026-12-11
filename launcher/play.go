@@ -50,6 +50,7 @@ func playGame(mode, unlock string) (bool, string, error) {
 			boot = l.Patched
 		}
 	}
+	tuneDolphin() // textures, controls, graphics: set up for every player before the first game
 	if mode == "single" {
 		cmd := dolphinCommand("-e", boot)
 		return true, "", cmd.Start()

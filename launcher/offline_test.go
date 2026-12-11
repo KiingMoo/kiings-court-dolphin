@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -243,5 +244,12 @@ func TestParseScore(t *testing.T) {
 	}
 	if s := parseScore("a=999 b=3"); s.OK {
 		t.Fatal("out of range must not be ok")
+	}
+}
+
+func TestIndexWithPrefs(t *testing.T) {
+	out := string(indexWithPrefs([]byte("<html><head></head><body></body></html>")))
+	if !strings.Contains(out, "/api/prefs") || !strings.Contains(out, "<head><script>") {
+		t.Fatal("prefs shim not injected")
 	}
 }

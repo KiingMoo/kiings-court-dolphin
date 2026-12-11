@@ -156,16 +156,6 @@ func doInstall(c Choice) error {
 	setPct(84)
 	// 4. patch and controller
 	setStage(3, "Adding the Kiing's Court changes")
-	if runtime.GOOS == "windows" { // the controller layout names Windows input devices
-		for src, dst := range map[string]string{
-			"assets/GCPadNew_DualSense.ini": filepath.Join(user, "Config", "GCPadNew.ini"),
-		} {
-			b, _ := assetFS.ReadFile(src)
-			if err := os.WriteFile(dst, b, 0o644); err != nil {
-				return err
-			}
-		}
-	}
 	grind := false
 	if l := loadLast(); l != nil {
 		grind = l.Grind

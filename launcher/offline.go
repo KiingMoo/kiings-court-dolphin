@@ -150,6 +150,9 @@ func applyPicks(game string) (rerr error) {
 	if err := applyShoes(f, fst, pk); err != nil {
 		logf("shoes: %v", err)
 	}
+	if err := applyRatings(f, fst); err != nil {
+		logf("ratings: %v", err)
+	}
 	if len(pk.Legends) > 0 {
 		pack, err := loadOutfits()
 		if err == nil {
@@ -431,4 +434,33 @@ func registerOffline(mux *http.ServeMux) {
 		}
 		jsonOut(w, map[string]any{"ok": true, "applied": applied})
 	})
+}
+
+// applyRatings makes sure the player database in the game copy is the newest one built into this launcher, so a
+// game copy made by an older build gets new ratings without being rebuilt. Same bytes for every player online.
+func applyRatings(f *os.File, fst map[string]isoFile) error {
+	kcp, _ := assetFS.ReadFile("assets/courts.kcp")
+	ents, err := parseKCP(kcp)
+	if err != nil {
+		return err
+	}
+	fl, ok := fst["database/xdbplyr.adf"]
+	if !ok {
+		return errors.New("this game copy has no player database")
+	}
+	for _, e := range ents {
+		if e.path != "database/xdbplyr.adf" {
+			continue
+		}
+		if int64(e.off)+int64(len(e.data)) > fl.size {
+			return errors.New("player database does not fit")
+		}
+		cur := make([]byte, len(e.data))
+		if _, err := f.ReadAt(cur, fl.off+int64(e.off)); err == nil && bytes.Equal(cur, e.data) {
+			return nil
+		}
+		_, err := f.WriteAt(e.data, fl.off+int64(e.off))
+		return err
+	}
+	return nil
 }

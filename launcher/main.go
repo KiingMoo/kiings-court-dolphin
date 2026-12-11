@@ -20,13 +20,13 @@ import (
 	"time"
 )
 
-//go:embed ui/index.html ui/intro.css ui/intro.js ui/fonts ui/three.min.js ui/store3d.js ui/store/model
+//go:embed ui/index.html ui/intro.css ui/intro.js ui/fonts ui/three.min.js ui/store3d.js ui/ball3d.js ui/court3d.js ui/shoe3d.js ui/store/model ui/store/courts
 var uiFS embed.FS
 
-//go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json
+//go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json assets/texpack
 var assetFS embed.FS
 
-var version = "GC 1.0 TEST 51"
+var version = "GC 1.0 TEST 52"
 var logger *log.Logger
 
 var (
@@ -82,7 +82,20 @@ func main() {
 
 	sub, _ := fs.Sub(uiFS, "ui")
 	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServer(http.FS(sub)))
+	fsrv := http.FileServer(http.FS(sub))
+	mux.HandleFunc("/api/prefs", prefsHandler)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
+			raw, err := uiFS.ReadFile("ui/index.html")
+			if err == nil {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				w.Write(indexWithPrefs(raw))
+				return
+			}
+		}
+		fsrv.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("/api/patchnotes", func(w http.ResponseWriter, r *http.Request) {
 		b, _ := assetFS.ReadFile("assets/patchnotes.md")
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
