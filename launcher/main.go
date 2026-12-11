@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -25,7 +26,7 @@ var uiFS embed.FS
 //go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json
 var assetFS embed.FS
 
-var version = "GC 1.0 TEST 46"
+var version = "GC 1.0 TEST 47"
 var logger *log.Logger
 
 var (
@@ -187,7 +188,15 @@ func main() {
 			ensureEngine()
 		}
 	}()
-	go http.Serve(ln, mux)
+	go http.Serve(ln, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if x := recover(); x != nil {
+				logf("server: %s crashed: %v\n%s", r.URL.Path, x, debug.Stack())
+				http.Error(w, "Something broke in the launcher ("+r.URL.Path+"). Use Send log so I can see it.", 500)
+			}
+		}()
+		mux.ServeHTTP(w, r)
+	}))
 	if os.Getenv("KC_NO_UI") == "" {
 		openUI(url)
 	} else {

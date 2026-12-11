@@ -1,16 +1,18 @@
 package main
 
 import (
-	"embed"
 	"bytes"
 	"compress/zlib"
+	"embed"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,12 +23,12 @@ import (
 // copy of the game in place, so applying takes a moment instead of rebuilding a 1.4 GB file.
 
 type offlinePicks struct {
-	Ball    string         `json:"ball"`
-	Legends map[string]int `json:"legends"`
-	ShoeP   string         `json:"shoeP"`
-	ShoeS   string         `json:"shoeS"`
+	Ball    string               `json:"ball"`
+	Legends map[string]int       `json:"legends"`
+	ShoeP   string               `json:"shoeP"`
+	ShoeS   string               `json:"shoeS"`
 	Courts  map[string]courtPick `json:"courts"`
-	Quality string         `json:"quality"`
+	Quality string               `json:"quality"`
 }
 
 //go:embed assets/ballprev
@@ -96,9 +98,15 @@ func ballPatches(key string) ([]ballPatch, error) {
 }
 
 // applyPicks writes the saved picks into the player's Kiing's Court copy of the game.
-func applyPicks(game string) error {
+func applyPicks(game string) (rerr error) {
 	offMu.Lock()
 	defer offMu.Unlock()
+	defer func() {
+		if r := recover(); r != nil {
+			logf("picks: crashed and was skipped: %v\n%s", r, debug.Stack())
+			rerr = fmt.Errorf("picks crashed: %v", r)
+		}
+	}()
 	if game == "" {
 		return errors.New("no game copy yet")
 	}
