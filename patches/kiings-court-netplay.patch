@@ -1,6 +1,6 @@
 diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWindow.cpp
---- a/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 03:31:53.212605808 +0000
-+++ b/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 07:44:27.315099667 +0000
+--- a/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 14:53:11.470980661 +0000
++++ b/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 14:53:29.901904350 +0000
 @@ -14,10 +14,14 @@
  #include <QIcon>
  #include <QMimeData>
@@ -16,7 +16,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  #include <fmt/format.h>
  
  #include <future>
-@@ -259,8 +263,28 @@
+@@ -259,8 +263,81 @@
  
    InitCoreCallbacks();
  
@@ -42,10 +42,63 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
 +  if (std::getenv("KC_NETPLAY") != nullptr)
 +    QTimer::singleShot(1500, this, &MainWindow::KcAutoNetPlay);
 +
++  // Kiing's Court: read the live score from the game's memory so players never type it in.
++  // The score block moves between games, so it is found by its shape: [3.0f][1.0f][pointer to itself - 0xFC][a][b][a][b].
++  // Writes "a=<n> b=<n> addr=<hex>" (or "none") to <KC_NETPLAY_STATUS>.score for the launcher.
++  if (const char* kc_st = std::getenv("KC_NETPLAY_STATUS"))
++  {
++    const std::string score_file = std::string(kc_st) + ".score";
++    auto* score_timer = new QTimer(this);
++    connect(score_timer, &QTimer::timeout, this, [score_file]() {
++      auto& system = Core::System::GetInstance();
++      if (Core::GetState(system) != Core::State::Running)
++        return;
++      const u8* ram = system.GetMemory().GetRAM();
++      const u32 size = system.GetMemory().GetRamSizeReal();
++      if (ram == nullptr || size < 0x800000)
++        return;
++      auto rd = [ram](u32 o) {
++        return (u32(ram[o]) << 24) | (u32(ram[o + 1]) << 16) | (u32(ram[o + 2]) << 8) | u32(ram[o + 3]);
++      };
++      auto valid = [&](u32 o) {
++        return o >= 16 && o + 16 <= size && rd(o - 12) == 0x40400000u && rd(o - 8) == 0x3f800000u &&
++               rd(o - 4) == 0x80000000u + (o - 4) - 0xFCu && rd(o) == rd(o + 8) &&
++               rd(o + 4) == rd(o + 12) && rd(o) < 100 && rd(o + 4) < 100;
++      };
++      static u32 found = 0;
++      if (found == 0 || !valid(found))
++      {
++        found = 0;
++        for (u32 o = 0x500000; o < 0x800000 && o + 16 <= size; o += 4)
++        {
++          if (valid(o))
++          {
++            found = o;
++            break;
++          }
++        }
++      }
++      static std::string last;
++      std::string out;
++      if (found == 0)
++        out = "none\n";
++      else
++        out = "a=" + std::to_string(rd(found)) + " b=" + std::to_string(rd(found + 4)) +
++              " addr=" + std::to_string(0x80000000u + found) + "\n";
++      if (out != last)
++      {
++        last = out;
++        std::ofstream f(score_file, std::ios::trunc);
++        f << out;
++      }
++    });
++    score_timer->start(500);
++  }
++
  #ifdef USE_RETRO_ACHIEVEMENTS
    AchievementManager::GetInstance().Init(reinterpret_cast<void*>(winId()));
    if (AchievementManager::GetInstance().IsHardcoreModeActive())
-@@ -1287,6 +1311,11 @@
+@@ -1287,6 +1364,11 @@
  
      m_render_widget->showNormal();
      m_render_widget->restoreGeometry(m_render_widget_geometry);
@@ -57,7 +110,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
    }
  }
  
-@@ -1755,6 +1784,77 @@
+@@ -1755,6 +1837,77 @@
    return NetPlayJoin();
  }
  
@@ -136,8 +189,8 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  {
    Settings::Instance().ResetNetPlayClient();
 diff -ruN a/Source/Core/DolphinQt/MainWindow.h b/Source/Core/DolphinQt/MainWindow.h
---- a/Source/Core/DolphinQt/MainWindow.h	2026-12-11 03:31:53.220973477 +0000
-+++ b/Source/Core/DolphinQt/MainWindow.h	2026-12-11 03:31:53.235654593 +0000
+--- a/Source/Core/DolphinQt/MainWindow.h	2026-12-11 14:53:11.480553600 +0000
++++ b/Source/Core/DolphinQt/MainWindow.h	2026-12-11 14:53:11.496372510 +0000
 @@ -194,6 +194,7 @@
  #endif  // USE_RETRO_ACHIEVEMENTS
  
@@ -147,8 +200,8 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.h b/Source/Core/DolphinQt/MainWindo
    bool NetPlayHost(const UICommon::GameFile& game);
    void NetPlayQuit();
 diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
---- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 03:31:53.230024980 +0000
-+++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 07:45:45.877479777 +0000
+--- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 14:53:11.491072465 +0000
++++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 14:53:11.496372510 +0000
 @@ -21,8 +21,13 @@
  #include <QSplitter>
  #include <QTableWidget>
