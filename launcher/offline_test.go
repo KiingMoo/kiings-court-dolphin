@@ -1,6 +1,10 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -197,5 +201,32 @@ func TestCourtStudio(t *testing.T) {
 		if string(d) != string(orig[i]) {
 			t.Fatalf("court %s not restored", courtDefs[i].Key)
 		}
+	}
+}
+
+func TestShareCodeRoundTrip(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("AppData", t.TempDir())
+	mux := http.NewServeMux()
+	registerOffline(mux)
+	p := loadPicks()
+	p.Ball, p.ShoeP = "grape", "#112233"
+	savePicks(p)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/offline/share", nil))
+	var j map[string]string
+	json.Unmarshal(rec.Body.Bytes(), &j)
+	p.Ball, p.ShoeP = "", ""
+	savePicks(p)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/api/offline/import?code="+url.QueryEscape(j["code"]), nil))
+	if rec.Code != 200 || loadPicks().Ball != "grape" || loadPicks().ShoeP != "#112233" {
+		t.Fatalf("share round trip failed: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("POST", "/api/offline/import?code=junk", nil))
+	if rec.Code != 400 {
+		t.Fatal("junk code should be refused")
 	}
 }

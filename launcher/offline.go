@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/zlib"
 	"embed"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -214,6 +215,58 @@ func gameCopy() string {
 }
 
 func registerOffline(mux *http.ServeMux) {
+	// Share code: all your looks in one short text, so a friend can paste it and get the same set.
+	mux.HandleFunc("/api/offline/share", func(w http.ResponseWriter, r *http.Request) {
+		p := loadPicks()
+		p.Quality = ""
+		b, _ := json.Marshal(p)
+		var z bytes.Buffer
+		zw := zlib.NewWriter(&z)
+		zw.Write(b)
+		zw.Close()
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"code": "KC1-" + base64.RawURLEncoding.EncodeToString(z.Bytes())})
+	})
+	mux.HandleFunc("/api/offline/import", func(w http.ResponseWriter, r *http.Request) {
+		code := strings.TrimSpace(r.URL.Query().Get("code"))
+		fail := func(m string) { http.Error(w, m, 400) }
+		if !strings.HasPrefix(code, "KC1-") {
+			fail("That is not a Kiing's Court share code.")
+			return
+		}
+		raw, err := base64.RawURLEncoding.DecodeString(code[4:])
+		if err != nil {
+			fail("The code looks cut off. Copy all of it.")
+			return
+		}
+		zr, err := zlib.NewReader(bytes.NewReader(raw))
+		if err != nil {
+			fail("The code looks cut off. Copy all of it.")
+			return
+		}
+		var in offlinePicks
+		if err := json.NewDecoder(io.LimitReader(zr, 1<<20)).Decode(&in); err != nil {
+			fail("The code looks cut off. Copy all of it.")
+			return
+		}
+		if _, err := ballPatches(in.Ball); in.Ball != "" && err != nil {
+			fail("That code uses a ball this version does not have. Update the launcher.")
+			return
+		}
+		cur := loadPicks()
+		in.Quality = cur.Quality
+		if err := savePicks(in); err != nil {
+			fail(err.Error())
+			return
+		}
+		if g := gameCopy(); g != "" {
+			if err := applyPicks(g); err != nil {
+				logf("import: %v", err)
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]bool{"ok": true})
+	})
 	mux.HandleFunc("/api/offline/quality", func(w http.ResponseWriter, r *http.Request) {
 		p := loadPicks()
 		if q := r.URL.Query().Get("q"); r.Method == "POST" && (q == "std" || q == "hd" || q == "4k") {
