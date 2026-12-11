@@ -42,11 +42,7 @@ func playGame(mode, unlock string) (bool, string, error) {
 			}
 		}
 	}
-	if mode == "single" {
-		atomic.StoreInt32(&facesOn, 1)
-	} else {
-		atomic.StoreInt32(&facesOn, 0)
-	}
+	atomic.StoreInt32(&facesOn, 1) // real portraits in every mode; a future streamer setting turns this off
 	if l.Patched != "" {
 		if _, err := os.Stat(l.Patched); err == nil {
 			if aerr := applyPicks(l.Patched); aerr != nil {

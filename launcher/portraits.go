@@ -17,19 +17,21 @@ var facesOn int32
 // it is read from ~/Downloads/KC_xaports_faces.bin and kept in the app folder. The team logo archive
 // (fe/xateams.bin) follows the same rule with ~/Downloads/KC_xateams_logos.bin.
 func applyPortraits(f *os.File, fst map[string]isoFile) {
-	applyLocalArchive(f, fst, "fe/xaports.bin", "\xc0\xfb\x06\xb5", "KC_xaports_faces.bin", "xaports_faces.bin", "xaports_stock.bin")
-	applyLogos(f, fst)
+	// Portraits ship inside the launcher so every player, online or offline, has the same art.
+	if atomic.LoadInt32(&facesOn) == 1 {
+		applyBundled(f, fst, "fe/xaports.bin", "assets/xaports_faces.bin", "\xc0\xfb\x06\xb5")
+	}
+	applyBundled(f, fst, "fe/xateams.bin", "assets/xateams_logos.bin", "\xc0\xfb\x01\x60")
 }
 
-// applyLogos writes the 2026 team logo archive that ships inside the launcher into the game copy, for every mode.
-// It is art only, and every player on the same build gets identical data.
-func applyLogos(f *os.File, fst map[string]isoFile) {
-	e, ok := fst["fe/xateams.bin"]
+// applyBundled writes an archive that ships inside the launcher into the game copy. It is art only.
+func applyBundled(f *os.File, fst map[string]isoFile, game, asset, magic string) {
+	e, ok := fst[game]
 	if !ok || e.size <= 0 {
 		return
 	}
-	b, err := assetFS.ReadFile("assets/xateams_logos.bin")
-	if err != nil || int64(len(b)) != e.size || string(b[:4]) != "\xc0\xfb\x01\x60" {
+	b, err := assetFS.ReadFile(asset)
+	if err != nil || int64(len(b)) != e.size || string(b[:4]) != magic {
 		return
 	}
 	cur := make([]byte, e.size)

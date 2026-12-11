@@ -9,35 +9,35 @@ import (
 )
 
 func TestApplyPortraits(t *testing.T) {
+	b, err := assetFS.ReadFile("assets/xaports_faces.bin")
+	if err != nil || string(b[:4]) != "\xc0\xfb\x06\xb5" {
+		t.Fatal("bundled portraits missing")
+	}
+	size := len(b)
 	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("USERPROFILE", home)
-	os.MkdirAll(filepath.Join(home, "Downloads"), 0o755)
-	size := 4096
 	stock := bytes.Repeat([]byte{1}, size)
 	copy(stock, "\xc0\xfb\x06\xb5")
-	faces := bytes.Repeat([]byte{2}, size)
-	copy(faces, "\xc0\xfb\x06\xb5")
 	iso := filepath.Join(home, "g.iso")
-	disk := append(bytes.Repeat([]byte{9}, 100), stock...)
-	os.WriteFile(iso, disk, 0o644)
+	os.WriteFile(iso, append(bytes.Repeat([]byte{9}, 100), stock...), 0o644)
 	f, _ := os.OpenFile(iso, os.O_RDWR, 0)
 	defer f.Close()
 	fst := map[string]isoFile{"fe/xaports.bin": {off: 100, size: int64(size)}}
-	read := func() []byte { b := make([]byte, size); f.ReadAt(b, 100); return b }
-	atomic.StoreInt32(&facesOn, 1)
-	applyPortraits(f, fst) // no local file: untouched
-	if !bytes.Equal(read(), stock) {
-		t.Fatal("changed without a local portrait file")
-	}
-	os.WriteFile(filepath.Join(home, "Downloads", "KC_xaports_faces.bin"), faces, 0o644)
-	applyPortraits(f, fst)
-	if !bytes.Equal(read(), faces) {
-		t.Fatal("offline should carry the portraits")
-	}
+	read := func() []byte { x := make([]byte, size); f.ReadAt(x, 100); return x }
 	atomic.StoreInt32(&facesOn, 0)
 	applyPortraits(f, fst)
 	if !bytes.Equal(read(), stock) {
-		t.Fatal("online should restore the stock portraits")
+		t.Fatal("streamer setting off should leave stock portraits")
+	}
+	atomic.StoreInt32(&facesOn, 1)
+	applyPortraits(f, fst)
+	if !bytes.Equal(read(), b) {
+		t.Fatal("portraits should be written in every mode")
+	}
+}
+
+func TestBundledLogos(t *testing.T) {
+	b, err := assetFS.ReadFile("assets/xateams_logos.bin")
+	if err != nil || len(b) != 2372928 || string(b[:4]) != "\xc0\xfb\x01\x60" {
+		t.Fatal("bundled logos missing or wrong")
 	}
 }
