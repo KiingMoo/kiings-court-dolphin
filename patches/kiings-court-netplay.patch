@@ -148,9 +148,12 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.h b/Source/Core/DolphinQt/MainWindo
    void NetPlayQuit();
 diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
 --- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 03:31:53.230024980 +0000
-+++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 07:44:49.786493558 +0000
-@@ -23,6 +23,10 @@
++++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 07:45:45.877479777 +0000
+@@ -21,8 +21,13 @@
+ #include <QSplitter>
+ #include <QTableWidget>
  #include <QTextBrowser>
++#include <QTimer>
  
  #include <algorithm>
 +#include <array>
@@ -160,7 +163,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  #include <utility>
  
  #ifdef HAS_LIBMGBA
-@@ -92,6 +96,8 @@
+@@ -92,6 +97,8 @@
  }
  }  // namespace
  
@@ -169,7 +172,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  NetPlayDialog::NetPlayDialog(const GameListModel& game_list_model,
                               StartGameCallback start_game_callback, QWidget* parent)
      : QDialog(parent), m_game_list_model(game_list_model),
-@@ -396,6 +402,13 @@
+@@ -396,6 +403,13 @@
    });
  
    connect(&Settings::Instance(), &Settings::EmulationStateChanged, this, [this](Core::State state) {
@@ -183,7 +186,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
      if (isVisible())
      {
        GameStatusChanged(state != Core::State::Uninitialized);
-@@ -546,6 +559,14 @@
+@@ -546,6 +560,20 @@
  
    SetOptionsEnabled(true);
  
@@ -194,11 +197,17 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
 +                   Qt::WindowTransparentForInput);
 +    setWindowOpacity(0.0);
 +    resize(1, 1);
++    if (is_hosting && std::getenv("KC_WAIT_GO") != nullptr)
++    {
++      auto* kc_timer = new QTimer(this);  // look for the launcher's go-ahead a few times a second
++      connect(kc_timer, &QTimer::timeout, this, &NetPlayDialog::UpdateGUI);
++      kc_timer->start(300);
++    }
 +  }
    QDialog::show();
    UpdateGUI();
  }
-@@ -612,10 +633,56 @@
+@@ -612,10 +640,56 @@
    const auto players = client->GetPlayers();
  
    if (static_cast<int>(players.size()) != m_player_count && m_player_count != 0)
@@ -256,7 +265,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
    const int selection_pid = m_players_list->currentItem() ?
                                  m_players_list->currentItem()->data(Qt::UserRole).toInt() :
                                  -1;
-@@ -688,6 +755,11 @@
+@@ -688,6 +762,11 @@
    if (!server)
      return;
  
@@ -268,7 +277,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
    const bool is_local_ip_selected = m_room_box->currentIndex() > (m_use_traversal ? 1 : 0);
    if (is_local_ip_selected)
    {
-@@ -754,6 +826,24 @@
+@@ -754,6 +833,27 @@
      m_hostcode_action_button->setText(tr("Copy"));
      m_is_copy_button_retry = false;
    }
@@ -280,7 +289,10 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
 +    f << "players=" << m_player_count << "\n";
 +  }
 +  static bool kc_started = false;
-+  if (kc_auto != nullptr && !kc_started && m_player_count >= std::atoi(kc_auto) &&
++  // With KC_WAIT_GO the launcher decides when the game starts (after its match intro): it creates <status>.go
++  const bool kc_go_ok = std::getenv("KC_WAIT_GO") == nullptr ||
++                        (kc_status != nullptr && std::ifstream(std::string(kc_status) + ".go").good());
++  if (kc_auto != nullptr && kc_go_ok && !kc_started && m_player_count >= std::atoi(kc_auto) &&
 +      Common::g_TraversalClient != nullptr &&
 +      Common::g_TraversalClient->GetState() == Common::TraversalClient::State::Connected)
 +  {
@@ -293,7 +305,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  }
  
  // NetPlayUI methods
-@@ -805,7 +895,8 @@
+@@ -805,7 +905,8 @@
  void NetPlayDialog::AppendChat(const std::string& msg)
  {
    DisplayMessage(QString::fromStdString(msg), "");
@@ -303,7 +315,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  }
  
  void NetPlayDialog::OnMsgChangeGame(const NetPlay::SyncIdentifier& sync_identifier,
-@@ -861,8 +952,19 @@
+@@ -861,8 +962,19 @@
    m_record_input_action->setEnabled(enabled);
  }
  
