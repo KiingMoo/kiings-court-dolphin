@@ -80,6 +80,17 @@ const ROWS=[
  ["POINTS / GAME",p=>p.ppg,v=>v.toFixed(1)]
 ];
 
+
+/* ---------------- 2K-style broadcast commentary + spotlight alternation ---------------- */
+function startCaptions(lines,cards){
+ if(!S||!root)return;const cap=el("div","in-cap"),tx=el("div","in-cap-t");cap.append(el("span","in-cap-k","LIVE"),tx);S.nodes.ui.append(cap);
+ let i=0,tmr=null;
+ const say=()=>{if(!S)return;const words=lines[i%lines.length].split(" ");i++;let n=0;tx.textContent="";cap.classList.add("on");clearInterval(tmr);
+  tmr=setInterval(()=>{if(!S||!root){clearInterval(tmr);return}n++;tx.textContent=words.slice(0,n).join(" ");if(n%3===0)snd.tick(1500);if(n>=words.length)clearInterval(tmr)},170);S.timers.push(tmr);
+  if(cards&&cards.length>1){const f=(i-1)%cards.length;cards.forEach((c,k)=>{c.classList.toggle("focus",k===f);c.classList.toggle("dim",k!==f)})}};
+ say();const iv=setInterval(()=>{if(!S||!root){clearInterval(iv);return}say()},5200);S.timers.push(iv);
+}
+const dayName=()=>["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
 let S_pg=()=>{};
 function start(r,me,opts){
  hide(true);opts=opts||{};
@@ -140,6 +151,12 @@ function start(r,me,opts){
  }));
  showTip();S.tipT=setInterval(showTip,4300);S.timers.push(setInterval(()=>S_pg(),3400));
  S.pollT=setInterval(poll,700);
+ {const a=L[0],b=R[0],A=a?a.name:"YOU",B=b?b.name:"RIVAL",la=lvl(a?a.rep:0).name,lb2=lvl(b?b.rep:0).name;
+  const rec=q=>q?q.w+" and "+q.l:"fresh";
+  startCaptions(["Welcome to Kiing's Court, live on a "+dayName()+" night. "+A+" versus "+B+".",
+   "The "+la+" "+A+" ("+rec(a)+") versus the "+lb2+" "+B+" ("+rec(b)+").",
+   (a&&b&&a.elo!==b.elo?((a.elo>b.elo?A:B)+" comes in with the higher rating."):"These two are dead even on the rating."),
+   "It's coming your way on Kiing's Court. Get ready for tip-off."],[...root.querySelectorAll(".pc.l")].slice(0,1).concat([...root.querySelectorAll(".pc.r")].slice(0,1)))}
  initFx(fx);
  S.raf=requestAnimationFrame(frame);
  document.addEventListener("keydown",onKey);
@@ -245,6 +262,7 @@ function searching(me,opts){
  requestAnimationFrame(()=>root.classList.add("on"));
  at(80,()=>snd.whoosh(true));at(260,()=>{root.classList.add("s1","s2");snd.whoosh(true);S.crowd=snd.crowd()});
  showTip();S.tipT=setInterval(showTip,4300);
+ startCaptions(["Welcome to Kiing's Court, live on a "+dayName()+" night.","Scouting the lobby for a rival. Hang tight.","Somebody out there is about to get put on the highlight reel."],[mine,rv]);
  initFx(fx);
  S.raf=requestAnimationFrame(function f(now){if(!S||!S.search)return;drawFx(now);S.raf=requestAnimationFrame(f)});
  document.addEventListener("keydown",onKey);
