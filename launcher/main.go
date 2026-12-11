@@ -1,0 +1,209 @@
+package main
+
+// Kiing's Court GameCube Edition installer: a small local web app shown in its own window.
+
+import (
+	"embed"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed ui/index.html ui/intro.css ui/intro.js ui/fonts
+var uiFS embed.FS
+
+//go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp
+var assetFS embed.FS
+
+var version = "GC 1.0 TEST 45"
+var logger *log.Logger
+
+var (
+	lifeMu   sync.Mutex
+	lastPing = time.Now()
+	byeAt    time.Time
+)
+
+func logf(f string, a ...any) {
+	if logger != nil {
+		logger.Printf(f, a...)
+	}
+}
+
+func dataDir() string {
+	d, err := os.UserConfigDir()
+	if err != nil {
+		d = os.TempDir()
+	}
+	d = filepath.Join(d, "KiingCourtGC")
+	os.MkdirAll(d, 0o755)
+	return d
+}
+
+func jsonOut(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(v)
+}
+
+func saveLast(c Choice) {
+	b, _ := json.MarshalIndent(c, "", " ")
+	os.WriteFile(filepath.Join(dataDir(), "last.json"), b, 0o644)
+}
+func loadLast() *Choice {
+	b, err := os.ReadFile(filepath.Join(dataDir(), "last.json"))
+	if err != nil {
+		return nil
+	}
+	var c Choice
+	if json.Unmarshal(b, &c) != nil {
+		return nil
+	}
+	return &c
+}
+
+func main() {
+	lf, _ := os.Create(filepath.Join(dataDir(), "install_log.txt"))
+	logger = log.New(lf, "", log.LstdFlags)
+	if launcherBoot() { // installed itself / opened the installed copy: this one is done
+		return
+	}
+	playMode := len(os.Args) > 1 && os.Args[1] == "--play"
+
+	sub, _ := fs.Sub(uiFS, "ui")
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.FS(sub)))
+	mux.HandleFunc("/api/patchnotes", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := assetFS.ReadFile("assets/patchnotes.md")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write(b)
+	})
+	mux.HandleFunc("/api/launcher/status", func(w http.ResponseWriter, r *http.Request) { jsonOut(w, lnch.snapshot()) })
+	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
+		_, termsOK := os.Stat(filepath.Join(dataDir(), "terms_ok"))
+		jsonOut(w, map[string]any{"version": version, "os": runtime.GOOS, "play": playMode, "terms": termsOK == nil})
+	})
+	mux.HandleFunc("/api/terms", func(w http.ResponseWriter, r *http.Request) {
+		os.WriteFile(filepath.Join(dataDir(), "terms_ok"), []byte("1"), 0o644)
+		jsonOut(w, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("/api/detect", func(w http.ResponseWriter, r *http.Request) {
+		jsonOut(w, detect(r.URL.Query().Get("iso"), r.URL.Query().Get("dolphin")))
+	})
+	mux.HandleFunc("/api/quickgame", func(w http.ResponseWriter, r *http.Request) {
+		jsonOut(w, map[string]string{"path": quickGame()})
+	})
+	mux.HandleFunc("/api/opengames", func(w http.ResponseWriter, r *http.Request) {
+		opener := "xdg-open"
+		switch runtime.GOOS {
+		case "darwin":
+			opener = "open"
+		case "windows":
+			opener = "explorer"
+		}
+		exec.Command(opener, gamesDir()).Start()
+		w.Write([]byte("ok"))
+	})
+	mux.HandleFunc("/api/browse", func(w http.ResponseWriter, r *http.Request) {
+		jsonOut(w, map[string]string{"path": browse(r.URL.Query().Get("kind"))})
+	})
+	mux.HandleFunc("/api/install", func(w http.ResponseWriter, r *http.Request) {
+		var c Choice
+		if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		if err := startInstall(c); err != nil {
+			http.Error(w, err.Error(), 409)
+			return
+		}
+		jsonOut(w, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("/api/status", func(w http.ResponseWriter, r *http.Request) { jsonOut(w, getStatus()) })
+	mux.HandleFunc("/api/play", func(w http.ResponseWriter, r *http.Request) {
+		ok, note, err := playGame(r.URL.Query().Get("mode"), r.URL.Query().Get("unlock"))
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		jsonOut(w, map[string]any{"ok": ok, "note": note})
+	})
+	mux.HandleFunc("/api/unlock", func(w http.ResponseWriter, r *http.Request) {
+		l := loadLast()
+		jsonOut(w, map[string]any{"unlock": l == nil || !l.Grind})
+	})
+	mux.HandleFunc("/api/openurl", func(w http.ResponseWriter, r *http.Request) {
+		if u := r.URL.Query().Get("u"); strings.HasPrefix(u, "https://") {
+			openExternal(u)
+		}
+		jsonOut(w, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("/api/openfolder", func(w http.ResponseWriter, r *http.Request) {
+		openFolder(appRoot())
+		jsonOut(w, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("/api/log", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := os.ReadFile(filepath.Join(dataDir(), "install_log.txt"))
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write(b)
+	})
+	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
+		lifeMu.Lock()
+		lastPing = time.Now()
+		byeAt = time.Time{}
+		lifeMu.Unlock()
+		jsonOut(w, map[string]bool{"ok": true})
+	})
+	mux.HandleFunc("/api/bye", func(w http.ResponseWriter, r *http.Request) {
+		lifeMu.Lock()
+		byeAt = time.Now()
+		lifeMu.Unlock()
+	})
+	registerOnline(mux)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		fatalBox("Could not start: " + err.Error())
+		return
+	}
+	url := fmt.Sprintf("http://%s/", ln.Addr().String())
+	logf("serving %s (app build %d)", url, appBuild)
+	go func() {
+		selfNote = selfTest()
+		logf("selftest: %q", selfNote)
+		uploadLog("startup")
+		go launcherWatch()
+		// get the Kiing's Court engine ready in the background, so online play never has to wait for it
+		if loadLast() != nil {
+			ensureEngine()
+		}
+	}()
+	go http.Serve(ln, mux)
+	if os.Getenv("KC_NO_UI") == "" {
+		openUI(url)
+	} else {
+		fmt.Println(url)
+	}
+	for {
+		time.Sleep(time.Second)
+		lifeMu.Lock()
+		quiet := time.Since(lastPing) > 60*time.Second
+		closed := !byeAt.IsZero() && time.Since(byeAt) > 4*time.Second
+		lifeMu.Unlock()
+		if getStatus().Running {
+			continue
+		}
+		if (quiet || closed) && os.Getenv("KC_NO_UI") == "" {
+			logf("window closed, exiting")
+			return
+		}
+	}
+}

@@ -1,0 +1,52 @@
+name: publish-app
+# Builds the Kiing's Court GC launcher for Windows, Mac (Apple chip) and Linux and publishes it
+# to the "app" release, where every installed launcher checks for updates.
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "What's new (shown in the launcher)"
+        required: false
+        default: "New version"
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Build all three
+        working-directory: launcher
+        env:
+          GOFLAGS: -mod=vendor
+        run: |
+          mkdir -p ../out
+          GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" -o ../out/kc-app-win.exe .
+          GOOS=darwin  GOARCH=arm64 go build -ldflags "-s -w" -o ../out/kc-app-mac .
+          GOOS=linux   GOARCH=amd64 go build -ldflags "-s -w" -o ../out/kc-app-linux .
+      - name: Write latest.json
+        env:
+          NOTES: ${{ github.event.inputs.notes }}
+        run: |
+          BUILD=$(sed -n 's/.*appBuild = \([0-9]*\).*/\1/p' launcher/appupdate.go | head -1)
+          B="https://github.com/${{ github.repository }}/releases/download/app"
+          python3 - "$BUILD" "$B" <<'PY'
+          import json,hashlib,sys,os
+          build,b=int(sys.argv[1]),sys.argv[2]
+          def sha(f): return hashlib.sha256(open('out/'+f,'rb').read()).hexdigest()
+          j={"build":build,"min":0,"notes":os.environ.get("NOTES",""),
+             "win":{"url":b+"/kc-app-win.exe","sha":sha("kc-app-win.exe")},
+             "mac":{"url":b+"/kc-app-mac","sha":sha("kc-app-mac")},
+             "linux":{"url":b+"/kc-app-linux","sha":sha("kc-app-linux")}}
+          json.dump(j,open('out/latest.json','w'))
+          print(json.dumps(j,indent=1))
+          PY
+      - name: Publish release "app"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Launcher updates" --notes "Automatic launcher updates. Nothing to download by hand."
+          gh release upload app --clobber out/kc-app-win.exe out/kc-app-mac out/kc-app-linux out/latest.json
