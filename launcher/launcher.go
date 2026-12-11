@@ -198,6 +198,7 @@ func launcherBoot() bool {
 		os.MkdirAll(appRoot(), 0o755)
 		os.WriteFile(buildFile(), []byte(strconv.Itoa(appBuild)), 0o644)
 		cleanupLegacy(dst)
+		go removeOldCopies(dst)
 		return false
 	}
 	if installedBuild() < appBuild {
@@ -209,7 +210,7 @@ func launcherBoot() bool {
 		makeShortcuts(dst)
 	}
 	cmd := exec.Command(dst, os.Args[1:]...)
-	cmd.Env = append(os.Environ(), "KC_BOOTED=1")
+	cmd.Env = append(os.Environ(), "KC_BOOTED=1", "KC_OLDCOPY="+self)
 	if err := cmd.Start(); err != nil {
 		logf("launcher: could not open the installed copy (%v), running from where it is", err)
 		return false
@@ -285,4 +286,53 @@ func makeShortcuts(dst string) {
 		return
 	}
 	os.WriteFile(flag, []byte("ok"), 0o644)
+}
+
+// removeOldCopies deletes stray copies of this app that are not the installed one: the copy that just
+// handed over to us, plus Kiing's Court GC .exe files left on the Desktop or in Downloads. Windows only.
+// The old process may still be exiting, so locked files are retried for a short while.
+func removeOldCopies(dst string) {
+	if runtime.GOOS != "windows" {
+		return
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return
+	}
+	isOurs := func(p string) bool {
+		n := strings.ToLower(filepath.Base(p))
+		if !strings.HasSuffix(n, ".exe") || strings.Contains(n, "installer") || strings.Contains(n, "setup") {
+			return false
+		}
+		n = strings.NewReplacer("'", "", " ", "", "_", "", "-", "").Replace(n)
+		if !strings.HasPrefix(n, "kiingscourtgc") {
+			return false
+		}
+		st, err := os.Stat(p)
+		return err == nil && st.Size() > 5<<20
+	}
+	cands := map[string]bool{}
+	if old := os.Getenv("KC_OLDCOPY"); old != "" && !samePath(old, dst) && isOurs(old) {
+		cands[old] = true
+	}
+	for _, d := range []string{"Desktop", "Downloads", filepath.Join("OneDrive", "Desktop")} {
+		ents, _ := os.ReadDir(filepath.Join(home, d))
+		for _, e := range ents {
+			p := filepath.Join(home, d, e.Name())
+			if !e.IsDir() && !samePath(p, dst) && isOurs(p) {
+				cands[p] = true
+			}
+		}
+	}
+	for try := 0; try < 12 && len(cands) > 0; try++ {
+		for p := range cands {
+			if err := os.Remove(p); err == nil || os.IsNotExist(err) {
+				logf("launcher: removed old copy %s", p)
+				delete(cands, p)
+			}
+		}
+		if len(cands) > 0 {
+			time.Sleep(2 * time.Second)
+		}
+	}
 }
