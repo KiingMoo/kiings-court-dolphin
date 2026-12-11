@@ -10,7 +10,7 @@ import (
 // Move Studio: the default dunk and trick for each button combo. The game keeps them as two small lists of move
 // ids (11 slots each, slot 0 = all four turbos, 1-4 = three turbos, 5-10 = two turbos). Defaults are Javon's PS2 picks.
 var defDunks = []int{51, 35, 36, 38, 33, 24, 11, 22, 19, 10, 25}
-var defTricks = []int{89, 77, 76, 88, 87, 54, 56, 63, 59, 58, 67}
+var defTricks = []int{89, 77, 76, 88, 87, 54, 56, 63, 59, 58, 65}
 
 const dunkTable, trickTable = 0x042A5A7C, 0x042A5A94
 
