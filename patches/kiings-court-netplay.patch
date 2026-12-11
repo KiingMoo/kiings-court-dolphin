@@ -1,7 +1,7 @@
 diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWindow.cpp
 --- a/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 14:53:11.470980661 +0000
 +++ b/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 14:53:29.901904350 +0000
-@@ -14,10 +14,14 @@
+@@ -14,10 +14,16 @@
  #include <QIcon>
  #include <QMimeData>
  #include <QStackedWidget>
@@ -12,6 +12,8 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  
 +#include <cstdlib>
 +#include <fstream>
++
++#include "Core/HW/Memmap.h"
 +
  #include <fmt/format.h>
  
