@@ -16,7 +16,7 @@ import (
 
 // appBuild is this app's own build number. The online server reports the newest build, and the app
 // updates itself when the server's number is higher, so nobody has to reinstall for every change.
-const appBuild = 61
+const appBuild = 62
 
 // fetchNewApp downloads a new app exe, checks it really is a Windows program (and its checksum when
 // the server gave one), and leaves it next to the current exe. It never touches the running app.
@@ -71,6 +71,15 @@ func swapAppAndRestart(newExe string) error {
 	}
 	if runtime.GOOS != "windows" {
 		return swapAppUnix(self, newExe)
+	}
+	// Windows lets a running program be renamed, just not overwritten. So swap in place: move the running
+	// file aside, put the new one where it was, start it. No helper script that can silently fail.
+	if err := swapWindowsInPlace(self, newExe); err == nil {
+		logf("update: swapped in place, restarting")
+		go func() { time.Sleep(400 * time.Millisecond); os.Exit(0) }()
+		return nil
+	} else {
+		logf("update: in-place swap failed (%v), using the helper script", err)
 	}
 	bat := filepath.Join(os.TempDir(), "kc_update.bat")
 	script := "@echo off\r\n" +
@@ -145,4 +154,26 @@ func signApp(self string) string {
 	app := self[:i+4]
 	return "xattr -cr \"" + app + "\" 2>/dev/null\n" +
 		"codesign --force --deep -s - \"" + app + "\" 2>/dev/null\n"
+}
+
+func swapWindowsInPlace(self, newExe string) error {
+	old := self + ".old"
+	os.Remove(old)
+	if err := os.Rename(self, old); err != nil {
+		return err
+	}
+	if err := copyFile(newExe, self); err != nil {
+		os.Remove(self)
+		os.Rename(old, self)
+		return err
+	}
+	os.Remove(newExe)
+	cmd := exec.Command(self, os.Args[1:]...)
+	cmd.Env = append(os.Environ(), "KC_BOOTED=1")
+	if err := cmd.Start(); err != nil {
+		os.Remove(self)
+		os.Rename(old, self)
+		return err
+	}
+	return nil
 }

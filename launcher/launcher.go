@@ -128,8 +128,12 @@ func launcherWatch() {
 		logf("launcher: running build %d, channel build %d, available=%v required=%v msg=%q", s.Current, s.Latest, s.Available, s.Required, s.Msg)
 		if first && s.Available && !engineActive() {
 			b, _ := os.ReadFile(attemptFile())
-			if strings.TrimSpace(string(b)) != strconv.Itoa(s.Latest) {
-				os.WriteFile(attemptFile(), []byte(strconv.Itoa(s.Latest)), 0o644)
+			tries := 0
+			if p := strings.Split(strings.TrimSpace(string(b)), ":"); len(p) == 2 && p[0] == strconv.Itoa(s.Latest) {
+				tries, _ = strconv.Atoi(p[1])
+			}
+			if tries < 3 { // a few tries per build, so one bad attempt never blocks updating for good
+				os.WriteFile(attemptFile(), []byte(strconv.Itoa(s.Latest)+":"+strconv.Itoa(tries+1)), 0o644)
 				logf("launcher: updating to build %d", s.Latest)
 				if p, err := fetchNewApp(s.URL, s.SHA); err != nil {
 					logf("launcher: update download failed: %v", err)
@@ -194,6 +198,7 @@ func launcherBoot() bool {
 		return false
 	}
 	dst := installedExe()
+	os.Remove(self + ".old") // left behind by an in-place update
 	if samePath(self, dst) {
 		os.MkdirAll(appRoot(), 0o755)
 		os.WriteFile(buildFile(), []byte(strconv.Itoa(appBuild)), 0o644)
