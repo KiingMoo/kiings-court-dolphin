@@ -42,7 +42,7 @@ func playGame(mode, unlock string) (bool, string, error) {
 		root := appRoot()
 		if _, _, got, err := checkUpdate(updateURL, root); err == nil && got {
 			out := filepath.Join(root, "KiingsCourt_GNZE69.iso")
-			if berr := buildPatchedGame(l.ISO, out, currentKCP(root), nil); berr == nil {
+			if berr := rebuildPatched(l.ISO, out, root); berr == nil {
 				l.Patched = out
 				saveLast(*l)
 			}
