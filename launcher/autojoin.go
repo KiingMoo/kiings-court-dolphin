@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -194,16 +195,62 @@ func autoJoinEngine(room string, mine int32, live func() bool) {
 			logf("join(engine): host is on the same network at %s, connecting directly", lan)
 			kv = append(kv, "KC_HOST_ADDR="+lan)
 		}
-		if _, err := engineStart(kv...); err != nil {
+		cmd, err := engineStart(kv...)
+		if err != nil {
 			jst.set("", true, false, "Could not start the game engine: "+err.Error())
 			return
 		}
 		setRole("away", room) // the joiner is Away; without this no result could ever be recorded for the joiner
+		go joinWatchdog(room, live, cmd)
 		jst.set("Connecting to your opponent... (match code "+code+")", true, true, "")
 		go uploadLog("join(engine) started")
 		return
 	}
 	if live() {
 		jst.set("", true, false, "Your opponent never became ready. Press Find match again.")
+	}
+}
+
+// joinWatchdog: the first start of the engine can fail to reach the host ("Failed to connect to server: Could not
+// communicate with host"), mostly on a Mac while the system is still checking a freshly started app; the next
+// start works. The engine only tries to join once, so if the connection is not up 35 s after the engine started
+// (and no game has begun), close it and start it again, up to 3 more times, so the player never has to.
+func joinWatchdog(room string, live func() bool, cmd *exec.Cmd) {
+	for attempt := 1; attempt <= 3; attempt++ {
+		deadline := time.Now().Add(35 * time.Second)
+		for time.Now().Before(deadline) {
+			time.Sleep(time.Second)
+			if !live() {
+				return
+			}
+			if n := engineNet(); n.Live || n.Phase != "" {
+				return // connected, or the game is already under way
+			}
+		}
+		if !live() {
+			return
+		}
+		logf("join(engine): not connected after 35 s, restarting the engine (retry %d of 3)", attempt)
+		jst.set("Connecting to your opponent... (retrying)", false, false, "")
+		if cmd != nil && cmd.Process != nil {
+			cmd.Process.Kill()
+		}
+		time.Sleep(3 * time.Second) // let the old engine's watchers finish before starting another
+		code, _ := roomCode(room)
+		if code == "" {
+			continue
+		}
+		kv := []string{"KC_NETPLAY=join", "KC_HOST_CODE=" + code, "KC_NICK=" + engineNick()}
+		if lan := hostLAN(room); lan != "" {
+			kv = append(kv, "KC_HOST_ADDR="+lan)
+		}
+		c, err := engineStart(kv...)
+		if err != nil {
+			logf("join(engine): restart failed: %v", err)
+			return
+		}
+		cmd = c
+		setRole("away", room)
+		jst.set("Connecting to your opponent... (match code "+code+")", true, true, "")
 	}
 }
