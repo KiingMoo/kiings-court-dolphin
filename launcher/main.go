@@ -27,7 +27,7 @@ var uiFS embed.FS
 //go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json assets/moves_catalog.json assets/cpumax.txt assets/skintone.bin assets/xateams_logos.bin assets/xaports_faces.bin assets/xaports_stock.bin assets/sfx_hud.bin assets/sfx_cour.bin assets/texpack
 var assetFS embed.FS
 
-var version = "GC 1.0 TEST 58"
+var version = "GC 1.0 TEST 64"
 var logger *log.Logger
 
 var (
