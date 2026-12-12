@@ -41,9 +41,11 @@ func tuneDolphin() {
 	setIni(dolphinIni(), "Interface", "ConfirmStop", "False")
 	setIni(dolphinIni(), "Interface", "UsePanicHandlers", "False")
 	setIni(dolphinIni(), "Interface", "OnScreenDisplayMessages", "False")
-	setIni(dolphinIni(), "Display", "Fullscreen", "True")
+	setIni(dolphinIni(), "Display", "Fullscreen", "False") // windowed by default so players can reach controller settings; Alt+Enter goes fullscreen
 	// Borderless fullscreen: looks the same, but other windows (Dolphin's controller settings, pairing pop-ups) can appear on top instead of hiding behind the game.
-	setIni(gfx, "Settings", "BorderlessFullscreen", "True")
+	setIni(gfx, "Settings", "BorderlessFullscreen", "False")
+	// Escape no longer stops the game (it used to close it and count as leaving). Alt+Enter still toggles fullscreen.
+	setIni(filepath.Join(cfg, "Hotkeys.ini"), "Hotkeys", "Stop", "")
 	setIni(gfx, "Settings", "DumpTextures", "False")
 	setIni(gfx, "Settings", "HiresTextures", "True")
 	setIni(gfx, "Settings", "CacheHiresTextures", "True")
