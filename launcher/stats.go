@@ -59,6 +59,22 @@ func registerStats(mux *http.ServeMux) {
 	})
 	// ?winner=home|away. Both players report; the server only counts it when they agree.
 	// A player reports a problem (wrong winner, wrong score...). The admin sees it on the server's admin page.
+	// The player confirms which side they really sat on (the host is not always Home): sets the role used for reports.
+	mux.HandleFunc("/api/online/side", func(w http.ResponseWriter, r *http.Request) {
+		side := r.URL.Query().Get("role")
+		if side != "home" && side != "away" {
+			http.Error(w, "bad side", 400)
+			return
+		}
+		roleMu.Lock()
+		room := matchRoom
+		prev := atomic.LoadInt32(&resultSent)
+		matchRole = side
+		roleMu.Unlock()
+		atomic.StoreInt32(&resultSent, prev) // switching side must not undo a report already sent
+		logf("stats: player confirmed side %s (room %s)", side, room)
+		w.Write([]byte("ok"))
+	})
 	mux.HandleFunc("/api/online/ticket", func(w http.ResponseWriter, r *http.Request) {
 		text := strings.TrimSpace(r.URL.Query().Get("text"))
 		if text == "" {
@@ -168,30 +184,39 @@ func matchGuard() {
 		if s.OK && !s.Final {
 			lastLive = time.Now()
 		}
-		// The game read its own final score: report it and close the game, nothing to type in. A is the host (Home).
-		if s.OK && s.Final && atomic.LoadInt32(&resultSent) == 0 && !autoSent {
-			roleMu.Lock()
-			role, room := matchRole, matchRoom
-			roleMu.Unlock()
-			if role != "" && room != "" {
-				autoSent = true
+		// The game read its own final score. Close the game shortly after, and send the report ourselves only if the player
+		// has not confirmed it on the result screen (side check) a few seconds later. A is the host's... the right side (Home).
+		if s.OK && s.Final && !autoSent {
+			autoSent = true
+			a, b := s.A, s.B
+			go func() { // let the final menu show, then close like a game that ends by itself
+				time.Sleep(8 * time.Second)
+				if dolphinCmd != nil && dolphinCmd.Process != nil {
+					dolphinCmd.Process.Kill()
+				}
+			}()
+			go func() {
+				time.Sleep(14 * time.Second)
+				if atomic.LoadInt32(&resultSent) != 0 {
+					return
+				}
+				roleMu.Lock()
+				role, room := matchRole, matchRoom
+				roleMu.Unlock()
+				if role == "" || room == "" {
+					return
+				}
 				win := "away"
-				if s.A > s.B {
+				if a > b {
 					win = "home"
 				}
 				atomic.StoreInt32(&resultSent, 1)
-				b, _, err := statsCall("POST", "/report", map[string]string{"match": room, "player": playerID(), "role": role, "winner": win, "a": strconv.Itoa(s.A), "b": strconv.Itoa(s.B)})
-				logf("stats: auto-reported the final score %d-%d (winner %s): %s %v", s.A, s.B, win, string(b), err)
-				if strings.Contains(string(b), "waiting") {
+				bb, _, err := statsCall("POST", "/report", map[string]string{"match": room, "player": playerID(), "role": role, "winner": win, "a": strconv.Itoa(a), "b": strconv.Itoa(b)})
+				logf("stats: auto-reported the final score %d-%d (winner %s, role %s): %s %v", a, b, win, role, string(bb), err)
+				if strings.Contains(string(bb), "waiting") {
 					settleLater(room, role, win, "")
 				}
-				go func() {
-					time.Sleep(10 * time.Second) // let the final menu show, then close like a game that ends by itself
-					if dolphinCmd != nil && dolphinCmd.Process != nil {
-						dolphinCmd.Process.Kill()
-					}
-				}()
-			}
+			}()
 		}
 		if atomic.LoadInt32(&dolphinUp) == 0 && played {
 			roleMu.Lock()
