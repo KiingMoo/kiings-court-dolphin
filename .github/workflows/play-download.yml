@@ -12,7 +12,7 @@ jobs:
           B=https://github.com/${{ github.repository }}/releases/download/app
           mkdir -p w/KiingsCourtGC_Windows m/KiingsCourtGC_Mac l/KiingsCourtGC_Linux
           curl -sL $B/kc-app-win.exe -o "w/KiingsCourtGC_Windows/Kiings Court GC.exe"
-          cp download/README_win.txt w/KiingsCourtGC_Windows/README.txt
+          cp download/README_win.txt "w/KiingsCourtGC_Windows/READ ME FIRST.txt"
           cp -r download/mac_extra/. m/KiingsCourtGC_Mac/
           mkdir -p "m/KiingsCourtGC_Mac/Kiings Court GC.app/Contents/MacOS"
           curl -sL $B/kc-app-mac -o "m/KiingsCourtGC_Mac/Kiings Court GC.app/Contents/MacOS/KiingsCourtGC"
