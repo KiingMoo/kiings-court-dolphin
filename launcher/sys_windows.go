@@ -8,7 +8,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -528,4 +530,53 @@ func selfTest() string { return "" }
 
 func fastGameCandidates() []string { return nil }
 
-func holdUIFront() {}
+// holdUIFront keeps the launcher window (the matchup cutscene) on top of the game's window until the game is
+// released, so the engine's window never shows through. When the hold ends the launcher drops behind the game.
+var (
+	pEnumWindows    = u32.NewProc("EnumWindows")
+	pGetWindowPid   = u32.NewProc("GetWindowThreadProcessId")
+	pIsWindowVis    = u32.NewProc("IsWindowVisible")
+	pSetWindowPos   = u32.NewProc("SetWindowPos")
+	pGetWindowTextW = u32.NewProc("GetWindowTextW")
+)
+
+func ourWindows() []uintptr {
+	var out []uintptr
+	me := uint32(os.Getpid())
+	cb := syscall.NewCallback(func(h uintptr, _ uintptr) uintptr {
+		if v, _, _ := pIsWindowVis.Call(h); v == 0 {
+			return 1
+		}
+		var pid uint32
+		pGetWindowPid.Call(h, uintptr(unsafe.Pointer(&pid)))
+		buf := make([]uint16, 256)
+		n, _, _ := pGetWindowTextW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 255)
+		title := syscall.UTF16ToString(buf[:n])
+		if pid == me && title != "" {
+			out = append(out, h)
+		} else if title != "" && strings.Contains(title, "Kiing") && !strings.Contains(title, "Dolphin") {
+			out = append(out, h) // the browser-window fallback
+		}
+		return 1
+	})
+	pEnumWindows.Call(cb, 0)
+	return out
+}
+
+func holdUIFront() {
+	const topmost, notopmost, bottom = ^uintptr(0), ^uintptr(1), uintptr(1)
+	const flags = 0x0001 | 0x0002 | 0x0010 // no size, no move, no activate
+	for i := 0; i < 330 && engineHolding(); i++ {
+		for _, h := range ourWindows() {
+			pSetWindowPos.Call(h, topmost, 0, 0, 0, 0, flags)
+		}
+		time.Sleep(700 * time.Millisecond)
+	}
+	for _, h := range ourWindows() {
+		pSetWindowPos.Call(h, notopmost, 0, 0, 0, 0, flags)
+		if atomic.LoadInt32(&engineLive) == 1 { // released into the game: let the game take the screen; a cancelled match keeps the launcher up
+			pSetWindowPos.Call(h, bottom, 0, 0, 0, 0, flags)
+		}
+	}
+}
+
