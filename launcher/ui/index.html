@@ -1727,6 +1727,16 @@ if(!role||done){pill.style.display='none';return}
 fetch('/api/online/score').then(r=>r.json()).then(function(sc){if(sc&&sc.ok&&sc.final){pill.style.display='none';return}fetch('/api/online/netstat').then(r=>r.json()).then(function(n){pill.style.display=(n&&n.phase==='playing')?'block':'none'}).catch(function(){})}).catch(function(){})}).catch(function(){})},3000);
 }catch(e){}})();
 </script>
+<script>
+(function(){try{
+var r=document.createElement('div');
+r.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99996;display:none;padding:7px 26px 8px;border-radius:0 0 16px 16px;font:900 13px system-ui;letter-spacing:.22em;color:#2a1700;text-shadow:0 1px 0 #fff6;background:linear-gradient(180deg,#ffe27a,#ffb02e 55%,#e07a00);box-shadow:0 6px 22px rgba(255,170,40,.55),inset 0 1px 0 #fff9,inset 0 -2px 0 #0003;pointer-events:none';
+r.textContent='DOUBLE XP WEEKEND  \u2022  FRI \u2013 SUN';
+document.body.appendChild(r);
+function chk(){fetch('/api/online/me').then(x=>x.json()).then(function(j){r.style.display=(j&&j.doubleXp)?'block':'none'}).catch(function(){})}
+chk();setInterval(chk,60000);
+}catch(e){}})();
+</script>
 <style id="sidecss">
 #kcSide{position:fixed;inset:0;z-index:99998;display:none;align-items:center;justify-content:center;flex-direction:column;gap:22px;background:radial-gradient(120% 90% at 50% 0%,#14213a,#05070f 70%);color:#fff;font-family:system-ui,sans-serif;perspective:1300px;opacity:0;transition:opacity .45s}
 #kcSide.on{opacity:1}
