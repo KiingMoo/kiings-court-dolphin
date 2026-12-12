@@ -39,7 +39,7 @@ const snd={
  riser(){if(muted()||!ac())return null;const c=AC,t=c.currentTime,o=c.createOscillator(),lp=c.createBiquadFilter(),g=c.createGain();o.type="triangle";o.frequency.setValueAtTime(48,t);o.frequency.exponentialRampToValueAtTime(130,t+9);
   lp.type="lowpass";lp.frequency.setValueAtTime(160,t);lp.frequency.exponentialRampToValueAtTime(520,t+9);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.06,t+3);o.connect(lp);lp.connect(g);g.connect(c.destination);o.start(t);
   return {stop(){try{const n=c.currentTime;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value||.05,n);g.gain.exponentialRampToValueAtTime(.0001,n+.25);o.stop(n+.3)}catch(e){}}}},
- crowd(){if(muted()||!ac())return null;const c=AC,t=c.currentTime,n=noise(),bp=c.createBiquadFilter(),g=c.createGain();bp.type="bandpass";bp.frequency.value=950;bp.Q.value=.35;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+3.5);
+ crowd(){return null;const c=AC,t=c.currentTime,n=noise(),bp=c.createBiquadFilter(),g=c.createGain();bp.type="bandpass";bp.frequency.value=950;bp.Q.value=.35;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+3.5);
   n.connect(bp);bp.connect(g);g.connect(c.destination);n.start(t);const sw=setInterval(()=>{try{const u=c.currentTime;g.gain.cancelScheduledValues(u);g.gain.setValueAtTime(g.gain.value,u);g.gain.linearRampToValueAtTime(.045+Math.random()*.05,u+.6);g.gain.linearRampToValueAtTime(.04,u+2)}catch(e){}},2600);
   return {stop(){clearInterval(sw);try{const u=c.currentTime;g.gain.cancelScheduledValues(u);g.gain.setValueAtTime(g.gain.value||.04,u);g.gain.exponentialRampToValueAtTime(.0001,u+.8);n.stop(u+.9)}catch(e){}}}}
 };
@@ -150,7 +150,7 @@ function start(r,me,opts){
   if(a!=null)countTo(o.vl,a,o.fmt,800);else o.vl.textContent="--";
   if(b!=null)countTo(o.vr,b,o.fmt,800);else o.vr.textContent="--";
  }));
- showTip();S.tipT=setInterval(showTip,4300);S.timers.push(setInterval(()=>S_pg(),3400));
+ showTip();S.tipT=setInterval(showTip,9000);S.timers.push(setInterval(()=>S_pg(),3400));
  S.pollT=setInterval(poll,700);
  {const a=L[0],b=R[0],A=a?a.name:"YOU",B=b?b.name:"RIVAL",la=lvl(a?a.rep:0).name,lb2=lvl(b?b.rep:0).name;
   const rec=q=>q?q.w+" and "+q.l:"fresh";
@@ -263,7 +263,7 @@ function searching(me,opts){
  const at=(ms,fn)=>S.timers.push(setTimeout(fn,ms));
  requestAnimationFrame(()=>root.classList.add("on"));
  at(80,()=>snd.whoosh(true));at(260,()=>{root.classList.add("s1","s2");snd.whoosh(true);S.crowd=snd.crowd()});
- showTip();S.tipT=setInterval(showTip,4300);
+ showTip();S.tipT=setInterval(showTip,9000);
  startCaptions(["Welcome to Kiing's Court, live on a "+dayName()+" night.","Scouting the lobby for a rival. Hang tight.","Somebody out there is about to get put on the highlight reel."],[mine,rv]);
  initFx(fx);
  S.raf=requestAnimationFrame(function f(now){if(!S||!S.search)return;drawFx(now);S.raf=requestAnimationFrame(f)});

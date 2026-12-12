@@ -198,6 +198,7 @@ func autoJoinEngine(room string, mine int32, live func() bool) {
 			jst.set("", true, false, "Could not start the game engine: "+err.Error())
 			return
 		}
+		setRole("away", room) // the joiner is Away; without this no result could ever be recorded for the joiner
 		jst.set("Connecting to your opponent... (match code "+code+")", true, true, "")
 		go uploadLog("join(engine) started")
 		return

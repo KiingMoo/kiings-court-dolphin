@@ -106,8 +106,8 @@
 #kcIntro .in-stage{font:700 13px/1.2 var(--body,sans-serif);letter-spacing:.2em;text-transform:uppercase;color:#ffd9ac;white-space:nowrap}
 #kcIntro .in-stage::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:inDots 1.2s steps(4) infinite}
 @keyframes inDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
-#kcIntro .in-tip{font:600 12.5px/1.35 var(--body,sans-serif);color:rgba(255,255,255,.72);text-align:right;transition:opacity .45s}
-#kcIntro .in-tip b{color:var(--t0);letter-spacing:.14em;margin-right:6px}
+#kcIntro .in-tip{font:600 18px/1.45 var(--body,sans-serif);color:rgba(255,255,255,.92);text-align:left;transition:opacity .8s;width:min(46%,380px);min-height:5.6em;padding:14px 18px;border-radius:14px;background:linear-gradient(180deg,rgba(30,40,70,.72),rgba(8,12,26,.78));border:1px solid rgba(255,179,92,.35);box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+#kcIntro .in-tip b{display:block;color:#ffb35c;letter-spacing:.2em;font-size:13px;margin-bottom:4px}
 
 #kcIntro .in-cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 #kcIntro .in-cd span{font:400 min(46vh,36vw)/1 var(--display,Impact,sans-serif);font-style:italic;color:#ffe08a;text-shadow:0 0 70px rgba(255,150,40,.9),0 10px 0 rgba(0,0,0,.5);opacity:0}
