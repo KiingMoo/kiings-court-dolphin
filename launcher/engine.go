@@ -56,7 +56,7 @@ func engineAsset() string {
 }
 
 // engineVer goes up whenever a new engine is published, so older installs fetch it again.
-const engineVer = "4"
+const engineVer = "5"
 
 func engineVerFile() string { return filepath.Join(engineDir(), "KC_ENGINE_VERSION") }
 

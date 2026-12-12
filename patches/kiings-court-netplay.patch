@@ -45,7 +45,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
 +    QTimer::singleShot(1500, this, &MainWindow::KcAutoNetPlay);
 +
 +  // Kiing's Court: read the live score from the game's memory so players never type it in.
-+  // The score block moves between games, so it is found by its shape: [3.0f][1.0f][pointer to itself - 0xFC][a][b][a][b].
++  // The score block moves between games, so it is found by its shape: [3.0f][1.0f][anything][a][b][a][b] (a = host/Home, b = joiner/Away).
 +  // Writes "a=<n> b=<n> addr=<hex>" (or "none") to <KC_NETPLAY_STATUS>.score for the launcher.
 +  if (const char* kc_st = std::getenv("KC_NETPLAY_STATUS"))
 +  {
@@ -64,7 +64,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
 +      };
 +      auto valid = [&](u32 o) {
 +        return o >= 16 && o + 16 <= size && rd(o - 12) == 0x40400000u && rd(o - 8) == 0x3f800000u &&
-+               rd(o - 4) == 0x80000000u + (o - 4) - 0xFCu && rd(o) == rd(o + 8) &&
++               rd(o) == rd(o + 8) &&
 +               rd(o + 4) == rd(o + 12) && rd(o) < 100 && rd(o + 4) < 100;
 +      };
 +      static u32 found = 0;

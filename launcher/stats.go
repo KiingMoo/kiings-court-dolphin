@@ -145,7 +145,7 @@ var endedRoom string
 // matchGuard enforces "no quitting" (see above). It also records that the game closed after being played, so the
 // launcher can ask both players who won even when the game's final score could not be read.
 func matchGuard() {
-	played, final := false, false
+	played, final, autoSent := false, false, false
 	var lastLive time.Time
 	for i := 0; i < 3*3600; i++ {
 		time.Sleep(time.Second)
@@ -158,6 +158,28 @@ func matchGuard() {
 		}
 		if s.OK && !s.Final {
 			lastLive = time.Now()
+		}
+		// The game read its own final score: report it and close the game, nothing to type in. A is the host (Home).
+		if s.OK && s.Final && atomic.LoadInt32(&resultSent) == 0 && !autoSent {
+			roleMu.Lock()
+			role, room := matchRole, matchRoom
+			roleMu.Unlock()
+			if role != "" && room != "" {
+				autoSent = true
+				win := "away"
+				if s.A > s.B {
+					win = "home"
+				}
+				atomic.StoreInt32(&resultSent, 1)
+				b, _, err := statsCall("POST", "/report", map[string]string{"match": room, "player": playerID(), "role": role, "winner": win, "a": strconv.Itoa(s.A), "b": strconv.Itoa(s.B)})
+				logf("stats: auto-reported the final score %d-%d (winner %s): %s %v", s.A, s.B, win, string(b), err)
+				go func() {
+					time.Sleep(10 * time.Second) // let the final menu show, then close like a game that ends by itself
+					if dolphinCmd != nil && dolphinCmd.Process != nil {
+						dolphinCmd.Process.Kill()
+					}
+				}()
+			}
 		}
 		if atomic.LoadInt32(&dolphinUp) == 0 && played {
 			roleMu.Lock()

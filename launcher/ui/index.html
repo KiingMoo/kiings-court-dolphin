@@ -1724,7 +1724,7 @@ setTimeout(function(){fetch('/api/online/closegame')},3500)};
 setInterval(function(){fetch('/api/online/role').then(r=>r.json()).then(function(j){
 if(j.room!==last){last=j.room;done=false;window.kcSc=''}role=j.role||'';
 if(!role||done){pill.style.display='none';return}
-fetch('/api/online/netstat').then(r=>r.json()).then(function(n){pill.style.display=(n&&n.phase==='playing')?'block':'none'}).catch(function(){})}).catch(function(){})},3000);
+fetch('/api/online/score').then(r=>r.json()).then(function(sc){if(sc&&sc.ok&&sc.final){pill.style.display='none';return}fetch('/api/online/netstat').then(r=>r.json()).then(function(n){pill.style.display=(n&&n.phase==='playing')?'block':'none'}).catch(function(){})}).catch(function(){})}).catch(function(){})},3000);
 }catch(e){}})();
 </script>
 <style id="sidecss">
