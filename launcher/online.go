@@ -117,7 +117,13 @@ func registerOnline(mux *http.ServeMux) {
 		jsonOutAny(w, engineScore())
 	})
 	mux.HandleFunc("/api/online/joinstatus", func(w http.ResponseWriter, r *http.Request) {
-		jsonOutAny(w, jst.snapshot())
+		s := jst.snapshot()
+		// "joined" must mean really connected to the host: the engine writes its link status only once it is in the session.
+		if engineActive() {
+			n := engineNet()
+			s["connected"] = n.Live || n.Phase != ""
+		}
+		jsonOutAny(w, s)
 	})
 	mux.HandleFunc("/api/online/prep", func(w http.ResponseWriter, r *http.Request) {
 		code := r.URL.Query().Get("code")

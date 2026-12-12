@@ -966,7 +966,8 @@ if(h.code&&!window.kcCodeAt)window.kcCodeAt=Date.now();if(sent&&!started&&window
   fetch("/api/online/autojoin?room="+encodeURIComponent(room)).catch(()=>{});
   timer=setInterval(()=>fetch("/api/online/joinstatus").then(r=>r.json()).then(s=>{
    if(s.step&&window.console)console.log("join:",s.step);J("/fp?room="+encodeURIComponent(room)).then(function(f){if(f&&f.v&&f.n>=2&&!f.same&&!window.kcFpFix){window.kcFpFix=1;fetch("/api/online/fprepair").catch(function(){})}}).catch(function(){});if(s.step&&/connect|join|lobby/i.test(s.step))kcIntro.stage(40);
-   if(s.done){clearInterval(timer);
+   if(s.done&&s.ok&&s.connected===false){kcIntro.stage(40);if(!window.kcJoinT0)window.kcJoinT0=Date.now();if(Date.now()-window.kcJoinT0>150000){clearInterval(timer);window.kcJoinT0=0;kcIntro.fail("We could not connect to your rival's court. Head back to the lobby and queue again.",stop);fetch("/api/online/sendlog").catch(function(){})}return}
+   if(s.done){clearInterval(timer);window.kcJoinT0=0;
     if(s.ok){kcIntro.joined();showRep()}
     else{kcIntro.fail("We could not reach your rival's court. Head back to the lobby and queue again.",stop);fetch("/api/online/sendlog").catch(()=>{})}}}).catch(()=>{}),1500)}}
 
