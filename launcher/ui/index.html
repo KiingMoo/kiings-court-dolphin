@@ -1712,7 +1712,7 @@ fetch('/api/online/ended').then(r=>r.json()).then(function(e){if(e&&e.room&&e.ro
 <script>
 (function(){try{
 var pill=document.createElement('div');
-pill.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99997;display:none;font:700 14px system-ui;color:#fff;text-align:center';
+pill.style.cssText='position:fixed;right:18px;bottom:18px;z-index:99997;display:none;font:700 14px system-ui;color:#fff;text-align:center';
 pill.innerHTML='<button id="kcGo" style="padding:12px 22px;border-radius:99px;border:1px solid #ffb04a;background:linear-gradient(#2b3252,#0d1020);color:#fff;font:700 14px system-ui;letter-spacing:.08em;cursor:pointer;box-shadow:0 8px 24px #000a">GAME OVER? ENTER FINAL SCORE</button><div id="kcSc" style="display:none;margin-top:10px;padding:14px 18px;border-radius:14px;background:linear-gradient(#2b3252,#0d1020);border:1px solid #ffb04a;box-shadow:0 8px 24px #000a">AWAY <input id="kcA" type="number" min="0" max="99" style="width:64px;font:700 20px system-ui;text-align:center;margin:0 10px"> <input id="kcH" type="number" min="0" max="99" style="width:64px;font:700 20px system-ui;text-align:center;margin:0 10px"> HOME<br><button id="kcSub" style="margin-top:10px;padding:8px 20px;border-radius:8px;border:0;font-weight:800">SUBMIT</button><div id="kcErr" style="margin-top:6px;font:600 12px system-ui;color:#ffb04a"></div></div>';
 document.body.appendChild(pill);
 var role='',done=false,last='';
@@ -1730,10 +1730,10 @@ fetch('/api/online/score').then(r=>r.json()).then(function(sc){if(sc&&sc.ok&&sc.
 <script>
 (function(){try{
 var r=document.createElement('div');
-r.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99996;display:none;padding:7px 26px 8px;border-radius:0 0 16px 16px;font:900 13px system-ui;letter-spacing:.22em;color:#2a1700;text-shadow:0 1px 0 #fff6;background:linear-gradient(180deg,#ffe27a,#ffb02e 55%,#e07a00);box-shadow:0 6px 22px rgba(255,170,40,.55),inset 0 1px 0 #fff9,inset 0 -2px 0 #0003;pointer-events:none';
+r.style.cssText='position:fixed;top:0;left:0;right:0;height:24px;line-height:24px;text-align:center;z-index:99996;display:none;font:900 11px/24px system-ui;letter-spacing:.24em;color:#2a1700;background:linear-gradient(180deg,#ffe27a,#ffb02e 60%,#e07a00);box-shadow:0 2px 10px rgba(255,170,40,.45),inset 0 1px 0 #fff9;pointer-events:none';
 r.textContent='DOUBLE XP WEEKEND  \u2022  FRI \u2013 SUN';
 document.body.appendChild(r);
-function chk(){fetch('/api/online/me').then(x=>x.json()).then(function(j){r.style.display=(j&&j.doubleXp)?'block':'none'}).catch(function(){})}
+function chk(){fetch('/api/online/me').then(x=>x.json()).then(function(j){var on=!!(j&&j.doubleXp);r.style.display=on?'block':'none';document.body.classList.toggle('kcxp',on)}).catch(function(){})}
 chk();setInterval(chk,60000);
 }catch(e){}})();
 </script>
@@ -1755,6 +1755,7 @@ $('kcRok').onclick=function(){cancelAnimationFrame(raf);o.className=''};
 setInterval(function(){fetch('/api/online/role').then(function(r){return r.json()}).then(function(j){if(j.room!==room){room=j.room||'';if(!room)shown='';rep0=null}role=j.role||''}).catch(function(){})},3000);
 }catch(e){}})();
 </script>
+<style>body.kcxp #app{height:calc(100% - 24px);margin-top:24px}body.kcxp #lbBtn{top:38px!important}</style>
 <style id="sidecss">
 #kcSide{position:fixed;inset:0;z-index:99998;display:none;align-items:center;justify-content:center;flex-direction:column;gap:22px;background:radial-gradient(120% 90% at 50% 0%,#14213a,#05070f 70%);color:#fff;font-family:system-ui,sans-serif;perspective:1300px;opacity:0;transition:opacity .45s}
 #kcSide.on{opacity:1}
