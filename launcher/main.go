@@ -212,6 +212,7 @@ func main() {
 		logf("selftest: %q", selfNote)
 		uploadLog("startup")
 		go launcherWatch()
+		go allowDolphinFirewall() // one Windows prompt at startup, so no firewall pop-ups appear later in a match
 		// get the Kiing's Court engine ready in the background, so online play never has to wait for it
 		if loadLast() != nil {
 			ensureEngine()

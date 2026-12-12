@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -142,6 +143,30 @@ func registerStats(mux *http.ServeMux) {
 		}
 		w.Header().Set("content-type", "application/json")
 		w.Write(b)
+	})
+	// Opens Dolphin itself (the KC engine) so any player can assign their controller: Config > Controllers. Their layout is kept.
+	mux.HandleFunc("/api/online/controllers", func(w http.ResponseWriter, r *http.Request) {
+		if atomic.LoadInt32(&engineLive) == 1 || atomic.LoadInt32(&dolphinUp) == 1 {
+			jsonOutAny(w, map[string]any{"ok": false, "note": "A game is open. Use Options > Controller Settings in the game window."})
+			return
+		}
+		exe := enginePath()
+		if _, err := os.Stat(exe); err != nil {
+			exe = privateDolphin()
+		}
+		if _, err := os.Stat(exe); err != nil {
+			jsonOutAny(w, map[string]any{"ok": false, "note": "Dolphin is not installed yet. Start the game once first."})
+			return
+		}
+		tuneDolphin()
+		cmd := exec.Command(exe, "-u", filepath.Join(dolphinHome(), "User"))
+		cmd.Dir = filepath.Dir(exe)
+		if err := cmd.Start(); err != nil {
+			jsonOutAny(w, map[string]any{"ok": false, "note": "Could not open Dolphin: " + err.Error()})
+			return
+		}
+		go cmd.Wait()
+		jsonOutAny(w, map[string]any{"ok": true, "note": "Dolphin is open. Go to Config > Controllers, set Port 1, then close it."})
 	})
 	mux.HandleFunc("/api/online/isadmin", func(w http.ResponseWriter, r *http.Request) { // admin build: exe named *ADMIN*, or an admin.flag file beside it
 		ok := false
