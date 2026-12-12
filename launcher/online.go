@@ -224,7 +224,10 @@ func registerOnline(mux *http.ServeMux) {
 		res["firewall"] = fw
 		res["note"] = note
 		res["selftest"] = selfNote
-		pok, pmsg := uiPermission()
+		pok, pmsg := true, ""
+		if !engineRequired() { // the Kiing's Court engine connects by itself, so it needs no Mac permission; never even probe
+			pok, pmsg = uiPermission()
+		}
 		res["perm"] = pok
 		if !pok {
 			res["permNote"] = pmsg
