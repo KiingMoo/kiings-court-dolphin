@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -540,45 +541,61 @@ var (
 	pGetWindowTextW = u32.NewProc("GetWindowTextW")
 )
 
-func ourWindows() []uintptr {
-	var out []uintptr
-	me := uint32(os.Getpid())
-	cb := syscall.NewCallback(func(h uintptr, _ uintptr) uintptr {
-		if v, _, _ := pIsWindowVis.Call(h); v == 0 {
-			return 1
-		}
-		var pid uint32
-		pGetWindowPid.Call(h, uintptr(unsafe.Pointer(&pid)))
-		buf := make([]uint16, 256)
-		n, _, _ := pGetWindowTextW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 255)
-		title := syscall.UTF16ToString(buf[:n])
-		if pid == me && title != "" {
-			out = append(out, h)
-		} else if title != "" && strings.Contains(title, "Kiing") && !strings.Contains(title, "Dolphin") {
-			out = append(out, h) // the browser-window fallback
-		}
+// Windows only allows a couple of thousand callbacks per program and never frees them, so the two window
+// enumerators below each create their callback ONCE and reuse it (making one per call killed the launcher).
+var (
+	enumMu   sync.Mutex
+	enumOut  []uintptr
+	enumPid  uint32
+	enumMe   uint32
+	ourCb    = syscall.NewCallback(ourWindowsCb)
+	engineCb = syscall.NewCallback(engineWindowsCb)
+)
+
+func ourWindowsCb(h uintptr, _ uintptr) uintptr {
+	if v, _, _ := pIsWindowVis.Call(h); v == 0 {
 		return 1
-	})
-	pEnumWindows.Call(cb, 0)
-	return out
+	}
+	var pid uint32
+	pGetWindowPid.Call(h, uintptr(unsafe.Pointer(&pid)))
+	buf := make([]uint16, 256)
+	n, _, _ := pGetWindowTextW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 255)
+	title := syscall.UTF16ToString(buf[:n])
+	if pid == enumMe && title != "" {
+		enumOut = append(enumOut, h)
+	} else if title != "" && strings.Contains(title, "Kiing") && !strings.Contains(title, "Dolphin") {
+		enumOut = append(enumOut, h) // the browser-window fallback
+	}
+	return 1
+}
+
+func engineWindowsCb(h uintptr, _ uintptr) uintptr {
+	if v, _, _ := pIsWindowVis.Call(h); v == 0 {
+		return 1
+	}
+	var wp uint32
+	pGetWindowPid.Call(h, uintptr(unsafe.Pointer(&wp)))
+	if wp == enumPid {
+		enumOut = append(enumOut, h)
+	}
+	return 1
+}
+
+func ourWindows() []uintptr {
+	enumMu.Lock()
+	defer enumMu.Unlock()
+	enumOut, enumMe = nil, uint32(os.Getpid())
+	pEnumWindows.Call(ourCb, 0)
+	return append([]uintptr(nil), enumOut...)
 }
 
 // engineWindows are the visible windows of the engine process (the game window, NetPlay window, pop-ups).
 func engineWindows(pid uint32) []uintptr {
-	var out []uintptr
-	cb := syscall.NewCallback(func(h uintptr, _ uintptr) uintptr {
-		if v, _, _ := pIsWindowVis.Call(h); v == 0 {
-			return 1
-		}
-		var wp uint32
-		pGetWindowPid.Call(h, uintptr(unsafe.Pointer(&wp)))
-		if wp == pid {
-			out = append(out, h)
-		}
-		return 1
-	})
-	pEnumWindows.Call(cb, 0)
-	return out
+	enumMu.Lock()
+	defer enumMu.Unlock()
+	enumOut, enumPid = nil, pid
+	pEnumWindows.Call(engineCb, 0)
+	return append([]uintptr(nil), enumOut...)
 }
 
 func holdUIFront() {
@@ -616,4 +633,3 @@ func holdUIFront() {
 		}
 	}
 }
-
