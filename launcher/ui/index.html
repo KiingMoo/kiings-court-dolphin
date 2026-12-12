@@ -1696,7 +1696,7 @@ box.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z
 document.body.appendChild(box);
 var role='',asked=false,reported=false,last='';
 function show(h){box.innerHTML=h;box.style.display='block'}
-window.kcWon=function(w){fetch('/api/online/report?winner='+w).then(r=>r.json()).then(j=>{reported=true;show(j.counted?'Result counted!':j.disputed?'You and your opponent picked different winners, nothing recorded.':'Waiting for your opponent to confirm...');setTimeout(function(){box.style.display='none'},4000)}).catch(function(){show('Could not reach the server.');setTimeout(function(){box.style.display='none'},3000)})};
+window.kcWon=function(w){fetch('/api/online/report?winner='+w+(window.kcSc||'')).then(r=>r.json()).then(j=>{reported=true;show(j.counted?'Result counted!':j.disputed?'You and your opponent picked different winners, nothing recorded.':'Waiting for your opponent to confirm...');setTimeout(function(){box.style.display='none'},4000)}).catch(function(){show('Could not reach the server.');setTimeout(function(){box.style.display='none'},3000)})};
 setInterval(function(){
 fetch('/api/online/role').then(r=>r.json()).then(function(j){
 if(j.role&&j.room!==last){last=j.room;role=j.role;asked=false;reported=false;
@@ -1707,6 +1707,24 @@ if(s&&s.ok&&s.final&&!asked&&!reported){asked=true;
 show('Game over. Who won?<br><button onclick="kcWon(\'home\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">HOME</button><button onclick="kcWon(\'away\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">AWAY</button>')}
 }).catch(function(){});
 fetch('/api/online/ended').then(r=>r.json()).then(function(e){if(e&&e.room&&e.room===last&&!asked&&!reported){asked=true;show('Game over. Who won?<br><button onclick="kcWon(\'home\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">HOME</button><button onclick="kcWon(\'away\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">AWAY</button>')}}).catch(function(){})}).catch(function(){})},3000);
+}catch(e){}})();
+</script>
+<script>
+(function(){try{
+var pill=document.createElement('div');
+pill.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99997;display:none;font:700 14px system-ui;color:#fff;text-align:center';
+pill.innerHTML='<button id="kcGo" style="padding:12px 22px;border-radius:99px;border:1px solid #ffb04a;background:linear-gradient(#2b3252,#0d1020);color:#fff;font:700 14px system-ui;letter-spacing:.08em;cursor:pointer;box-shadow:0 8px 24px #000a">GAME OVER? ENTER FINAL SCORE</button><div id="kcSc" style="display:none;margin-top:10px;padding:14px 18px;border-radius:14px;background:linear-gradient(#2b3252,#0d1020);border:1px solid #ffb04a;box-shadow:0 8px 24px #000a">AWAY <input id="kcA" type="number" min="0" max="99" style="width:64px;font:700 20px system-ui;text-align:center;margin:0 10px"> <input id="kcH" type="number" min="0" max="99" style="width:64px;font:700 20px system-ui;text-align:center;margin:0 10px"> HOME<br><button id="kcSub" style="margin-top:10px;padding:8px 20px;border-radius:8px;border:0;font-weight:800">SUBMIT</button><div id="kcErr" style="margin-top:6px;font:600 12px system-ui;color:#ffb04a"></div></div>';
+document.body.appendChild(pill);
+var role='',done=false,last='';
+document.getElementById('kcGo').onclick=function(){document.getElementById('kcSc').style.display='block'};
+document.getElementById('kcSub').onclick=function(){var a=parseInt(document.getElementById('kcA').value,10),h=parseInt(document.getElementById('kcH').value,10),er=document.getElementById('kcErr');
+if(isNaN(a)||isNaN(h)||a<0||h<0||a===h){er.textContent='Enter both scores. A game cannot end tied.';return}
+done=true;window.kcSc='&a='+a+'&b='+h;pill.style.display='none';window.kcWon(h>a?'home':'away');
+setTimeout(function(){fetch('/api/online/closegame')},3500)};
+setInterval(function(){fetch('/api/online/role').then(r=>r.json()).then(function(j){
+if(j.room!==last){last=j.room;done=false;window.kcSc=''}role=j.role||'';
+if(!role||done){pill.style.display='none';return}
+fetch('/api/online/netstat').then(r=>r.json()).then(function(n){pill.style.display=(n&&n.phase==='playing')?'block':'none'}).catch(function(){})}).catch(function(){})},3000);
 }catch(e){}})();
 </script>
 <style id="sidecss">

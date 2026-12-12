@@ -26,6 +26,7 @@ func setRole(role, room string) {
 	roleMu.Lock()
 	matchRole, matchRoom = role, room
 	roleMu.Unlock()
+	atomic.StoreInt32(&resultSent, 0)
 }
 
 func statsCall(method, path string, body any) ([]byte, int, error) {
@@ -65,7 +66,8 @@ func registerStats(mux *http.ServeMux) {
 			w.Write([]byte("no:not in an online game"))
 			return
 		}
-		b, _, err := statsCall("POST", "/report", map[string]string{"match": room, "player": playerID(), "name": r.URL.Query().Get("name"), "role": role, "winner": win})
+		atomic.StoreInt32(&resultSent, 1)
+		b, _, err := statsCall("POST", "/report", map[string]string{"match": room, "player": playerID(), "name": r.URL.Query().Get("name"), "role": role, "winner": win, "a": r.URL.Query().Get("a"), "b": r.URL.Query().Get("b")})
 		if err != nil {
 			logf("stats: report: %v", err)
 			w.Write([]byte("no:could not reach the server"))
@@ -73,6 +75,15 @@ func registerStats(mux *http.ServeMux) {
 		}
 		w.Header().Set("content-type", "application/json")
 		w.Write(b)
+	})
+	// After the result is in, close the game for this player (like a game that ends by itself).
+	mux.HandleFunc("/api/online/closegame", func(w http.ResponseWriter, r *http.Request) {
+		if atomic.LoadInt32(&resultSent) == 1 && dolphinCmd != nil && dolphinCmd.Process != nil {
+			dolphinCmd.Process.Kill()
+			w.Write([]byte("ok"))
+			return
+		}
+		w.Write([]byte("no"))
 	})
 	mux.HandleFunc("/api/online/leaderboard", func(w http.ResponseWriter, r *http.Request) {
 		b, _, err := statsCall("GET", "/leaderboard", nil)
@@ -125,6 +136,9 @@ func registerStats(mux *http.ServeMux) {
 // matchGuard enforces "no quitting": once a game is really being played, closing the game (Escape, Quit,
 // closing the window) before the final score counts as a forfeit, so the quitter takes the loss and the
 // other player the win. It only counts when the live score was still running moments before the game closed.
+// resultSent is set once this player has reported the result, so closing the game afterwards is never a forfeit.
+var resultSent int32
+
 var endedMu sync.Mutex
 var endedRoom string
 
@@ -139,7 +153,7 @@ func matchGuard() {
 		if n.Phase == "starting" || n.Phase == "playing" {
 			played = true
 		}
-		if n.Phase == "ended" || (s.OK && s.Final) {
+		if n.Phase == "ended" || (s.OK && s.Final) || atomic.LoadInt32(&resultSent) == 1 {
 			final = true
 		}
 		if s.OK && !s.Final {
