@@ -1695,8 +1695,8 @@ var box=document.createElement('div');
 box.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;display:none;padding:12px 18px;border-radius:14px;background:linear-gradient(#2b3252,#0d1020);color:#fff;font:600 15px system-ui;box-shadow:0 8px 24px #000a,inset 0 1px 0 #fff3;border:1px solid #ffb04a;text-align:center';
 document.body.appendChild(box);
 var role='',asked=false,reported=false,last='';
-function show(h){box.innerHTML=h;box.style.display='block'}
-window.kcWon=function(w){fetch('/api/online/report?winner='+w+(window.kcSc||'')).then(r=>r.json()).then(j=>{reported=true;show(j.counted?'Result counted!':j.disputed?'You and your opponent picked different winners, nothing recorded.':'Waiting for your opponent to confirm...');setTimeout(function(){box.style.display='none'},4000)}).catch(function(){show('Could not reach the server.');setTimeout(function(){box.style.display='none'},3000)})};
+function show(h){if(window.kcRes)return;box.innerHTML=h;box.style.display='block'}
+window.kcWon=function(w){fetch('/api/online/report?winner='+w+(window.kcSc||'')).then(r=>r.json()).then(j=>{reported=true;if(window.kcRes)window.kcRes.status(j);show(j.counted?'Result counted!':j.disputed?'You and your opponent picked different winners, nothing recorded.':'Waiting for your opponent to confirm...');setTimeout(function(){box.style.display='none'},4000)}).catch(function(){show('Could not reach the server.');setTimeout(function(){box.style.display='none'},3000)})};
 setInterval(function(){
 fetch('/api/online/role').then(r=>r.json()).then(function(j){
 if(j.role&&j.room!==last){last=j.room;role=j.role;asked=false;reported=false;
@@ -1704,9 +1704,9 @@ window.kcSide(role)}
 if(!role)return;
 fetch('/api/online/score').then(r=>r.json()).then(function(s){
 if(s&&s.ok&&s.final&&!asked&&!reported){asked=true;
-show('Game over. Who won?<br><button onclick="kcWon(\'home\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">HOME</button><button onclick="kcWon(\'away\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">AWAY</button>')}
+window.kcResult(s)}
 }).catch(function(){});
-fetch('/api/online/ended').then(r=>r.json()).then(function(e){if(e&&e.room&&e.room===last&&!asked&&!reported){asked=true;show('Game over. Who won?<br><button onclick="kcWon(\'home\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">HOME</button><button onclick="kcWon(\'away\')" style="margin:8px 6px 0;padding:6px 14px;border-radius:8px;border:0;font-weight:700">AWAY</button>')}}).catch(function(){})}).catch(function(){})},3000);
+fetch('/api/online/ended').then(r=>r.json()).then(function(e){if(e&&e.room&&e.room===last&&!asked&&!reported){asked=true;window.kcResult(null)}}).catch(function(){})}).catch(function(){})},3000);
 }catch(e){}})();
 </script>
 <script>
@@ -1719,7 +1719,7 @@ var role='',done=false,last='';
 document.getElementById('kcGo').onclick=function(){document.getElementById('kcSc').style.display='block'};
 document.getElementById('kcSub').onclick=function(){var a=parseInt(document.getElementById('kcA').value,10),h=parseInt(document.getElementById('kcH').value,10),er=document.getElementById('kcErr');
 if(isNaN(a)||isNaN(h)||a<0||h<0||a===h){er.textContent='Enter both scores. A game cannot end tied.';return}
-done=true;window.kcSc='&a='+a+'&b='+h;pill.style.display='none';window.kcWon(h>a?'home':'away');
+done=true;window.kcSc='&a='+h+'&b='+a;pill.style.display='none';window.kcWon(h>a?'home':'away');
 setTimeout(function(){fetch('/api/online/closegame')},3500)};
 setInterval(function(){fetch('/api/online/role').then(r=>r.json()).then(function(j){
 if(j.room!==last){last=j.room;done=false;window.kcSc=''}role=j.role||'';
@@ -1735,6 +1735,24 @@ r.textContent='DOUBLE XP WEEKEND  \u2022  FRI \u2013 SUN';
 document.body.appendChild(r);
 function chk(){fetch('/api/online/me').then(x=>x.json()).then(function(j){r.style.display=(j&&j.doubleXp)?'block':'none'}).catch(function(){})}
 chk();setInterval(chk,60000);
+}catch(e){}})();
+</script>
+<script>
+(function(){try{
+var css=document.createElement('style');css.textContent='#kcR{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#2a3a7a 0%,#0a0e22 70%);font-family:system-ui,sans-serif;color:#fff;perspective:1100px;overflow:hidden}#kcR.on{display:flex;animation:kcIn .5s ease-out}@keyframes kcIn{from{opacity:0}to{opacity:1}}#kcR canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#kcR .bd{position:relative;width:min(92vw,880px);padding:3vh 4vw;border-radius:28px;background:linear-gradient(160deg,#27305c,#0b0f26 70%);border:2px solid #ffb04a;box-shadow:0 40px 90px #000c,0 0 80px #ffb04a55,inset 0 2px 0 #fff4,inset 0 -6px 18px #0008;transform:rotateX(10deg);text-align:center}#kcR .hd{font:900 clamp(40px,9vw,92px)/1 system-ui;letter-spacing:.06em;background:linear-gradient(#fff6c8,#ffc23a 45%,#c26a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a2e00) drop-shadow(0 10px 18px #000a)}#kcR.lose .hd{background:linear-gradient(#e6ecff,#8fa0d8 50%,#3a4780);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #0b1030) drop-shadow(0 10px 18px #000a)}#kcR .sc{display:flex;align-items:center;justify-content:center;gap:3vw;margin:2.5vh 0}#kcR .tm{flex:1;padding:2vh 1vw;border-radius:18px;background:linear-gradient(#1b2250,#0a0d24);box-shadow:inset 0 3px 10px #000a,0 6px 0 #05071a,0 12px 24px #0008;border:1px solid #fff2}#kcR .tm.w{border-color:#ffb04a;box-shadow:inset 0 3px 10px #000a,0 6px 0 #6b3a00,0 0 36px #ffb04a88}#kcR .tn{font:800 clamp(12px,2.2vw,18px) system-ui;letter-spacing:.2em;opacity:.8}#kcR .tv{font:900 clamp(56px,13vw,130px)/1.05 system-ui;text-shadow:0 5px 0 #000a,0 0 24px #7aa0ff55}#kcR .you{font:800 11px system-ui;letter-spacing:.2em;color:#ffb04a;min-height:14px}#kcR .rp{font:900 clamp(22px,4.5vw,40px) system-ui;color:#ffe27a;text-shadow:0 3px 0 #5a2e00;margin-top:1vh;min-height:1.3em}#kcR .xp{display:none;margin:1vh auto 0;padding:5px 18px;border-radius:99px;font:900 13px system-ui;letter-spacing:.2em;color:#2a1700;background:linear-gradient(#ffe27a,#e07a00);box-shadow:0 4px 14px #ffaa2888}#kcR button{margin-top:2vh;padding:12px 30px;border-radius:99px;border:1px solid #ffb04a;background:linear-gradient(#3a4680,#12183a);color:#fff;font:800 15px system-ui;letter-spacing:.14em;cursor:pointer;box-shadow:0 6px 0 #05071a,0 12px 24px #0008}#kcR .pk button{margin:1vh 8px 0}';document.head.appendChild(css);
+var o=document.createElement('div');o.id='kcR';
+o.innerHTML='<canvas></canvas><div class="bd"><div class="hd" id="kcRh">FINAL</div><div class="sc"><div class="tm" id="kcRa"><div class="tn">AWAY</div><div class="tv" id="kcRav">-</div><div class="you" id="kcRay"></div></div><div class="tm" id="kcRb"><div class="tn">HOME</div><div class="tv" id="kcRbv">-</div><div class="you" id="kcRby"></div></div></div><div class="pk" id="kcRpk" style="display:none"><div class="tn">WHO WON?</div><button onclick="kcRes.pick(\'away\')">AWAY</button><button onclick="kcRes.pick(\'home\')">HOME</button></div><div class="rp" id="kcRrp"></div><div class="xp" id="kcRxp">DOUBLE XP WEEKEND</div><button id="kcRok">CONTINUE</button></div>';
+document.body.appendChild(o);
+var $=function(i){return document.getElementById(i)},role='',room='',shown='',rep0=null,home=null,away=null,tries=0,cv=o.querySelector('canvas'),raf=0;
+function confetti(){var c=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;var P=[];for(var i=0;i<140;i++)P.push({x:Math.random()*cv.width,y:-Math.random()*cv.height,v:2+Math.random()*4,s:5+Math.random()*7,r:Math.random()*6,c:['#ffd24a','#ff8a2a','#6aa0ff','#fff'][i%4]});var n=0;(function f(){c.clearRect(0,0,cv.width,cv.height);P.forEach(function(p){p.y+=p.v;p.r+=.1;p.x+=Math.sin(p.r);c.fillStyle=p.c;c.fillRect(p.x,p.y,p.s,p.s*.6)});if(++n<420&&o.classList.contains('on'))raf=requestAnimationFrame(f);else c.clearRect(0,0,cv.width,cv.height)})()}
+function me(cb){fetch('/api/online/me').then(function(r){return r.json()}).then(cb).catch(function(){})}
+function paint(){var wh=home>away,mine=(role==='home')===wh;o.className='on'+(mine?'':' lose');$('kcRh').textContent=mine?'VICTORY':'DEFEAT';$('kcRav').textContent=away;$('kcRbv').textContent=home;$('kcRa').className='tm'+(!wh?' w':'');$('kcRb').className='tm'+(wh?' w':'');$('kcRay').textContent=role==='away'?'YOU':'';$('kcRby').textContent=role==='home'?'YOU':'';$('kcRpk').style.display='none';$('kcRrp').textContent='Counting your Rep...';if(mine)confetti()}
+function poll(){me(function(j){if(!j)return;if(j.doubleXp)$('kcRxp').style.display='inline-block';if(rep0!==null&&j.rep>rep0){$('kcRrp').textContent='+'+(j.rep-rep0)+' REP';tries=99}else if(++tries>40)$('kcRrp').textContent=rep0!==null&&j.rep===rep0?'Result sent. Rep shows once your opponent confirms.':''});if(tries<99&&tries<=40)setTimeout(poll,5000)}
+window.kcRes={status:function(j){if(j&&j.counted)$('kcRrp').textContent='Result counted!';else if(j&&j.disputed)$('kcRrp').textContent='You and your opponent picked different winners. Nothing recorded.';else $('kcRrp').textContent='Waiting for your opponent to confirm...'},pick:function(w){window.kcWon(w);home=w==='home'?1:0;away=w==='home'?0:1;paint();$('kcRav').textContent='-';$('kcRbv').textContent='-'}};
+window.kcResult=function(s){if(!role||shown===room)return;shown=room;tries=0;me(function(j){rep0=j&&typeof j.rep==='number'?j.rep:0;if(j&&j.doubleXp)$('kcRxp').style.display='inline-block';
+if(s&&s.ok){home=s.a;away=s.b;paint();setTimeout(poll,6000)}else{o.className='on';$('kcRh').textContent='GAME OVER';$('kcRav').textContent='-';$('kcRbv').textContent='-';$('kcRpk').style.display='block';$('kcRrp').textContent='';setTimeout(poll,6000)}})};
+$('kcRok').onclick=function(){cancelAnimationFrame(raf);o.className=''};
+setInterval(function(){fetch('/api/online/role').then(function(r){return r.json()}).then(function(j){if(j.room!==room){room=j.room||'';if(!room)shown='';rep0=null}role=j.role||''}).catch(function(){})},3000);
 }catch(e){}})();
 </script>
 <style id="sidecss">
