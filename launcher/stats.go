@@ -101,6 +101,42 @@ func registerStats(mux *http.ServeMux) {
 			return
 		}
 		atomic.StoreInt32(&resultSent, 1)
+		if two() { // 2v2: the room server counts teams and teammates; each player reports the score from their own side (a = right/home score)
+			a, _ := strconv.Atoi(r.URL.Query().Get("a"))
+			bs, _ := strconv.Atoi(r.URL.Query().Get("b"))
+			my, opp := a, bs
+			if role == "away" {
+				my, opp = bs, a
+			}
+			if (win == "home") != (a > bs) || a == bs { // score missing or contradicts the pick: use the pick
+				my, opp = 21, 0
+				if win != role {
+					my, opp = 0, 21
+				}
+			}
+			rb, _ := json.Marshal(map[string]any{"id": playerID(), "room": room, "my": my, "opp": opp})
+			resp, err := (&http.Client{Timeout: 8 * time.Second}).Post(onlineServer+"/result", "application/json", bytes.NewReader(rb))
+			if err != nil {
+				w.Write([]byte("no:could not reach the server"))
+				return
+			}
+			defer resp.Body.Close()
+			out, _ := io.ReadAll(resp.Body)
+			logf("stats: 2v2 result sent (my %d, opp %d): %s", my, opp, string(out))
+			var o struct {
+				Status string `json:"status"`
+			}
+			json.Unmarshal(out, &o)
+			w.Header().Set("content-type", "application/json")
+			if o.Status == "counted" {
+				w.Write([]byte(`{"counted":true}`))
+			} else if o.Status == "disputed" {
+				w.Write([]byte(`{"disputed":true}`))
+			} else {
+				w.Write([]byte(`{"waiting":true}`))
+			}
+			return
+		}
 		b, _, err := statsCall("POST", "/report", map[string]string{"match": room, "player": playerID(), "name": r.URL.Query().Get("name"), "role": role, "winner": win, "a": r.URL.Query().Get("a"), "b": r.URL.Query().Get("b")})
 		if err != nil {
 			logf("stats: report: %v", err)
@@ -168,6 +204,14 @@ func registerStats(mux *http.ServeMux) {
 		go cmd.Wait()
 		jsonOutAny(w, map[string]any{"ok": true, "note": "Dolphin is open. Go to Config > Controllers, set Port 1, then close it."})
 	})
+	mux.HandleFunc("/api/online/matchsize", func(w http.ResponseWriter, r *http.Request) {
+		n := int32(1)
+		if r.URL.Query().Get("n") == "2" {
+			n = 2
+		}
+		atomic.StoreInt32(&matchSize, n)
+		w.Write([]byte("ok"))
+	})
 	mux.HandleFunc("/api/online/isadmin", func(w http.ResponseWriter, r *http.Request) { // admin build: exe named *ADMIN*, or an admin.flag file beside it
 		ok := false
 		if self, e := os.Executable(); e == nil {
@@ -202,6 +246,11 @@ func registerStats(mux *http.ServeMux) {
 // other player the win. It only counts when the live score was still running moments before the game closed.
 // resultSent is set once this player has reported the result, so closing the game afterwards is never a forfeit.
 var resultSent int32
+
+// matchSize is 1 for a 1v1 match and 2 for 2v2 (four players). The page sets it when a match is found.
+var matchSize int32 = 1
+
+func two() bool { return atomic.LoadInt32(&matchSize) == 2 }
 
 var endedMu sync.Mutex
 var endedRoom string
@@ -258,7 +307,7 @@ func matchGuard() {
 		}
 		// The game read its own final score. Close the game shortly after, and send the report ourselves only if the player
 		// has not confirmed it on the result screen (side check) a few seconds later. A is the host's... the right side (Home).
-		if s.OK && s.Final && !autoSent {
+		if s.OK && s.Final && !autoSent && !two() {
 			autoSent = true
 			a, b := s.A, s.B
 			go func() { // let the final menu show, then close like a game that ends by itself
@@ -290,7 +339,7 @@ func matchGuard() {
 				}
 			}()
 		}
-		if i%3 == 0 && played && !final && atomic.LoadInt32(&resultSent) == 0 && !(s.OK && s.Final) {
+		if i%3 == 0 && !two() && played && !final && atomic.LoadInt32(&resultSent) == 0 && !(s.OK && s.Final) {
 			roleMu.Lock()
 			role, room := matchRole, matchRoom
 			roleMu.Unlock()
@@ -306,7 +355,7 @@ func matchGuard() {
 			endedRoom = room
 			endedMu.Unlock()
 			go func() { raiseUI(); time.Sleep(1500 * time.Millisecond); raiseUI() }() // back to the app, not the desktop/Finder
-			if !final && role != "" && room != "" && atomic.LoadInt32(&resultSent) == 0 && time.Since(lastLive) < 10*time.Second {
+			if !two() && !final && role != "" && room != "" && atomic.LoadInt32(&resultSent) == 0 && time.Since(lastLive) < 10*time.Second {
 				for k := 0; k < 6; k++ { // did the rival leave first? then this player stayed and wins
 					if rivalLeft(room, role) {
 						claimStayWin(room, role)

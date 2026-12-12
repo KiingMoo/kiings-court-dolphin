@@ -62,8 +62,8 @@ function card(p,side,small,tag){
  c.append(el("span","tag",tag));
  const bd=el("div","bd");bd.append(el("div","glow"),el("div","ring"));const sv=el("div");sv.style.cssText="position:relative;width:62%;height:62%;display:grid;place-items:center";sv.innerHTML=badge(L.level);sv.firstChild&&(sv.firstChild.style.cssText="width:100%;height:100%");bd.append(sv);c.append(bd);
  c.append(el("div","nm",p.name),el("div","lv",L.name));
- if(!small){
-  const rec=el("div","rec");
+ {
+  const rec=el("div","rec"+(small?" cs":""));
   const a=el("div");a.append(el("b",null,p.w+"-"+p.l),el("small",null,"RECORD"));
   const b=el("div","st");const bb=el("b");bb.innerHTML=(p.streak>=3?flame.replace('class="fl"','class="fl hot"'):(p.streak>0?flame:""))+"W"+p.streak;b.append(bb,el("small",null,"STREAK"));
   const d=el("div");d.append(el("b",null,p.rank?("#"+p.rank):"--"),el("small",null,"RANK"));
@@ -98,7 +98,7 @@ function start(r,me,opts){
  let mine=r.size===1?(+r.team||0):P.findIndex(p=>p.name===me);if(mine<0)mine=0;
  const myTeam=(r.size===1?mine:mine%2),L=P.filter(p=>p.idx%2===1),R=P.filter(p=>p.idx%2===0); /* Home is always on the RIGHT, Away on the LEFT */
  const tagFor=p=>p.idx===mine?"YOU":(p.idx%2===myTeam?"TEAMMATE":"RIVAL");
- root=el("div");root.id="kcIntro";
+ root=el("div");root.id="kcIntro";if(r.size===2)root.classList.add("q4");
  const world=el("div","in-world");world.append(el("div","in-sky"),el("div","in-mark","KIING'S COURT"),el("div","in-floor"),el("div","in-fade"),el("div","in-beam a"),el("div","in-beam b"));
  const fx=el("canvas","in-fx");world.append(fx);
  const ui=el("div","in-ui");
@@ -152,7 +152,7 @@ function start(r,me,opts){
  }));
  showTip();S.tipT=setInterval(showTip,9000);S.timers.push(setInterval(()=>S_pg(),3400));
  S.pollT=setInterval(poll,700);
- {const a=L[0],b=R[0],A=a?a.name:"YOU",B=b?b.name:"RIVAL",la=lvl(a?a.rep:0).name,lb2=lvl(b?b.rep:0).name;
+ {const a=L[0],b=R[0],A=L.length>1?L.map(p=>p.name).join(" and "):(a?a.name:"YOU"),B=R.length>1?R.map(p=>p.name).join(" and "):(b?b.name:"RIVAL"),la=lvl(a?a.rep:0).name,lb2=lvl(b?b.rep:0).name;
   const rec=q=>q?q.w+" and "+q.l:"fresh";
   startCaptions(["Welcome to Kiing's Court, live on a "+dayName()+" night. "+A+" versus "+B+".",
    "The "+la+" "+A+" ("+rec(a)+") versus the "+lb2+" "+B+" ("+rec(b)+").",

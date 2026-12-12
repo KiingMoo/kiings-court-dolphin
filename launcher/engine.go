@@ -226,10 +226,14 @@ func engineStart(kv ...string) (*exec.Cmd, error) {
 	}
 	cmd := exec.Command(enginePath(), "-u", filepath.Join(dolphinHome(), "User"))
 	cmd.Dir = engineDir()
+	players := "2"
+	if two() {
+		players = "4" // 2v2: the game starts only when all four players are in the room
+	}
 	cmd.Env = append(os.Environ(),
 		"KC_GAME_ID=GNZE69",
 		"KC_NETPLAY_STATUS="+engineStatusFile(),
-		"KC_AUTOSTART_PLAYERS=2",
+		"KC_AUTOSTART_PLAYERS="+players,
 		"KC_WAIT_GO=1")
 	cmd.Env = append(cmd.Env, kv...)
 	if err := cmd.Start(); err != nil {

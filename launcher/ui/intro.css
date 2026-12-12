@@ -171,3 +171,13 @@
 #kcIntro .in-sidebanner.home{background:linear-gradient(120deg,rgba(60,150,255,.95),rgba(10,50,130,.95));box-shadow:0 0 70px rgba(60,150,255,.8)}
 #kcIntro .in-sidebanner.away{background:linear-gradient(120deg,rgba(255,150,40,.95),rgba(150,60,5,.95));box-shadow:0 0 70px rgba(255,140,30,.8)}
 @keyframes sbPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.045)}}
+
+/* 2v2: four cards, each with its own compact record / streak / rank, and a smaller side banner that stays off the cards */
+#kcIntro .pc .rec.cs{margin-top:6px;gap:5px}
+#kcIntro .pc .rec.cs div{padding:4px 2px;border-radius:8px}
+#kcIntro .pc .rec.cs b{font-size:16px}
+#kcIntro .pc .rec.cs small{font-size:8px;letter-spacing:.14em}
+#kcIntro.q4 .in-sidebanner{top:44px;font-size:20px;padding:6px 24px;border-radius:12px;white-space:nowrap}
+#kcIntro.q4 .in-sidebanner .sb3{display:none}
+#kcIntro.q4 .in-sidebanner .sb2{font-size:11px}
+#kcIntro.q4 .in-team{gap:8px}
