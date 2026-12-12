@@ -982,7 +982,7 @@ $("onBack").onclick=()=>{if(cfg)stop();clearInterval(beat);$("so").hidden=true;$
 const TN=["Rookie","Bench Warmer","Hooper","Playground Star","Court General","Cage King","People's Champ","Hall of Famer","Icon","Street Legend"];
 const need=L=>L<=0?0:Math.round((300+160*Math.pow(L-1,1.8))/10)*10,MAXL=46;
 const lvOf=r=>{let L=0;for(let i=1;i<=MAXL;i++)if(r>=need(i))L=i;return L};
-const nm=L=>L<1?"Noob":L>=46?"Street Legend":TN[Math.floor((L-1)/5)]+" "+((L-1)%5+1);
+const nm=L=>L<1?"Nobody":L>=46?"Street Legend":TN[Math.floor((L-1)/5)]+" "+((L-1)%5+1);
 const UNL={1:["Ball Shop opens: 10 balls"],2:["10 more balls"],3:["Clothing Store opens: 10 looks per legend"],4:["More balls"],5:["Full Clothing Store: all 40 looks"],7:["Courts open: color presets"],8:["More balls"],10:["Shoe Store opens"],12:["More balls"],14:["More balls"],16:["Shoe creator: your own colors"],17:["Court creator: your own colors"],18:["Share codes"],20:["More balls"],25:["More balls"],30:["Rare ball set"],35:["Rare ball set"],40:["Premium frame and mascot"],45:["Icon mascot and animated frame"],46:["Everything unlocked","Street Legend title, mascot and gold frame"]};
 const REW=L=>{const t=L>=46?"Street Legend":TN[Math.floor((L-1)/5)],k=(L-1)%5;const u=(UNL[L]||[]).slice();return u.concat(k===0&&L<46?["New "+t+" badge and name color"]:[],k===4&&L<46?["Title: "+t+" + animated badge"]:[],L===1?["Welcome to the Court!"]:[])};
 let gid=0;
@@ -1238,7 +1238,7 @@ document.getElementById('shUse').onclick=function(){fetch('/api/offline/import?c
 (function(){
 const $=id=>document.getElementById(id);
 const TN=["Rookie","Bench Warmer","Hooper","Playground Star","Court General","Cage King","People's Champ","Hall of Famer","Icon","Street Legend"];
-const nm=L=>L<1?"Noob":L>=46?"Street Legend":TN[Math.floor((L-1)/5)]+" "+((L-1)%5+1);
+const nm=L=>L<1?"Nobody":L>=46?"Street Legend":TN[Math.floor((L-1)/5)]+" "+((L-1)%5+1);
 const need=L=>L<=0?0:Math.round((300+160*Math.pow(L-1,1.8))/10)*10;
 const lvOf=r=>{let L=0;for(let i=1;i<=46;i++)if(r>=need(i))L=i;return L};
 const G={ball:[0,"Ball Shop"],cloth:[3,"Clothing Store"],shoe:[10,"Shoe Store"],court:[7,"Court Studio"],extra:[1,"Extras"],moves:[1,"Moves"]};
@@ -1522,7 +1522,7 @@ const m=document.createElement("div");m.id="pfm";m.hidden=true;document.body.app
 m.addEventListener("click",e=>{if(e.target===m)m.hidden=true});
 function open(code){ready.then(()=>fetch(cfg.server+"/profile?code="+encodeURIComponent(code)).then(r=>r.json())).then(p=>{
  if(p.error){return}
- const L=window.kcLevelInfo?window.kcLevelInfo(p.rep):{level:0,name:"Noob"},g=p.w+p.l,pct=g?Math.round(100*p.w/g):0,ppg=g?(p.pf/g).toFixed(1):"-";
+ const L=window.kcLevelInfo?window.kcLevelInfo(p.rep):{level:0,name:"Nobody"},g=p.w+p.l,pct=g?Math.round(100*p.w/g):0,ppg=g?(p.pf/g).toFixed(1):"-";
  const A=window.kcAcc;let ems="",earned=0;
  if(A){const S=A.stats(p);const got=[];A.CATS.forEach(c=>{if(c.soon)return;const cur=c.f(S);let best=-1;c.t.forEach((th,i)=>{if(cur>=th){best=i;earned++}});if(best>=0)got.push([best,c])});
   got.sort((a,b)=>b[0]-a[0]);ems=got.slice(0,8).map(([i,c])=>'<span style="--g:'+A.COL[Math.min(i,8)][1]+'" title="'+esc(A.TIERS[Math.min(i,8)]+" "+c.n)+'">'+A.emblem(i,c.ic,true)+'</span>').join("")}
