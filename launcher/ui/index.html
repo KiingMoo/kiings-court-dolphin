@@ -1698,6 +1698,7 @@ document.body.appendChild(box);
 var role='',asked=false,reported=false,last='';
 function show(h){if(window.kcRes)return;box.innerHTML=h;box.style.display='block'}
 window.kcWon=function(w){fetch('/api/online/report?winner='+w+(window.kcSc||'')).then(r=>r.json()).then(j=>{reported=true;if(window.kcRes)window.kcRes.status(j);show(j.counted?'Result counted!':j.disputed?'You and your opponent picked different winners, nothing recorded.':'Waiting for your opponent to confirm...');setTimeout(function(){box.style.display='none'},4000)}).catch(function(){show('Could not reach the server.');setTimeout(function(){box.style.display='none'},3000)})};
+window.kcForfeit=function(v){var win=v==='win';var b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 30%,#1b2440,#05070f);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e8ecf5;font:600 15px system-ui;text-align:center;padding:20px';b.innerHTML='<div style="font-size:13px;letter-spacing:.3em;opacity:.7">'+(win?'YOUR RIVAL LEFT':'YOU LEFT THE GAME')+'</div><div style="font-size:64px;font-weight:800;letter-spacing:.08em;margin:10px 0;color:'+(win?'#ffd24a':'#ff6b6b')+';text-shadow:0 0 30px '+(win?'#ffb300':'#ff2d2d')+'">'+(win?'VICTORY':'DEFEAT')+'</div><div style="opacity:.8;max-width:340px">'+(win?'The game ended before 21, so the win is yours.':'Leaving before 21 counts as a loss.')+'</div><div id="kcFfC" style="margin-top:18px;opacity:.6;font-size:12px"></div>';document.body.appendChild(b);var n=5;var t=setInterval(function(){n--;document.getElementById('kcFfC').textContent='Back to Play Online in '+n;if(n<=0){clearInterval(t);b.remove();var x=document.querySelector('.ni[data-p="so"]');if(x)x.click()}},1000)};
 setInterval(function(){
 fetch('/api/online/role').then(r=>r.json()).then(function(j){
 if(j.role&&j.room!==last){last=j.room;role=j.role;asked=false;reported=false;
@@ -1707,7 +1708,7 @@ fetch('/api/online/score').then(r=>r.json()).then(function(s){
 if(s&&s.ok&&s.final&&!asked&&!reported){asked=true;
 window.kcResult(s)}
 }).catch(function(){});
-fetch('/api/online/ended').then(r=>r.json()).then(function(e){if(e&&e.room&&e.room===last&&!asked&&!reported){asked=true;window.kcResult(null)}}).catch(function(){})}).catch(function(){})},3000);
+fetch('/api/online/ended').then(r=>r.json()).then(function(e){if(e&&e.room&&e.room===last&&!asked&&!reported){asked=true;if(e.forfeit){window.kcForfeit(e.forfeit)}else window.kcResult(null)}}).catch(function(){})}).catch(function(){})},3000);
 }catch(e){}})();
 </script>
 <script>

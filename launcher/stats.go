@@ -143,9 +143,9 @@ func registerStats(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/online/ended", func(w http.ResponseWriter, r *http.Request) {
 		endedMu.Lock()
-		room := endedRoom
+		room, ff := endedRoom, forfeitOutcome
 		endedMu.Unlock()
-		jsonOutAny(w, map[string]string{"room": room})
+		jsonOutAny(w, map[string]string{"room": room, "forfeit": ff})
 	})
 	mux.HandleFunc("/api/online/me", func(w http.ResponseWriter, r *http.Request) {
 		b, _, err := statsCall("GET", "/player?id="+url.QueryEscape(playerID()), nil)
@@ -166,12 +166,45 @@ var resultSent int32
 
 var endedMu sync.Mutex
 var endedRoom string
+var forfeitOutcome string // "win" or "loss" when the game ended early (someone left under 21), else ""
+
+func setForfeit(v string) { endedMu.Lock(); forfeitOutcome = v; endedMu.Unlock() }
+
+// rivalLeft asks the server whether the other player already left this match.
+func rivalLeft(room, role string) bool {
+	b, _, err := statsCall("GET", "/matchinfo?match="+url.QueryEscape(room), nil)
+	if err != nil {
+		return false
+	}
+	var m struct {
+		Left string `json:"left"`
+	}
+	if json.Unmarshal(b, &m) != nil {
+		return false
+	}
+	return m.Left != "" && m.Left != role
+}
+
+// claimStayWin: the rival left before 21, so this player takes the win right away and the game is closed.
+func claimStayWin(room, role string) {
+	b, _, err := statsCall("POST", "/report", map[string]any{"match": room, "player": playerID(), "role": role, "left": true})
+	logf("stats: rival left before the final score, win counted for the player who stayed: %s %v", string(b), err)
+	atomic.StoreInt32(&resultSent, 1)
+	setForfeit("win")
+	go func() {
+		time.Sleep(4 * time.Second)
+		if dolphinCmd != nil && dolphinCmd.Process != nil {
+			dolphinCmd.Process.Kill()
+		}
+	}()
+}
 
 // matchGuard enforces "no quitting" (see above). It also records that the game closed after being played, so the
 // launcher can ask both players who won even when the game's final score could not be read.
 func matchGuard() {
 	played, final, autoSent := false, false, false
 	var lastLive time.Time
+	setForfeit("")
 	for i := 0; i < 3*3600; i++ {
 		time.Sleep(time.Second)
 		n, s := engineNet(), engineScore()
@@ -218,6 +251,14 @@ func matchGuard() {
 				}
 			}()
 		}
+		if i%3 == 0 && played && !final && atomic.LoadInt32(&resultSent) == 0 && !(s.OK && s.Final) {
+			roleMu.Lock()
+			role, room := matchRole, matchRoom
+			roleMu.Unlock()
+			if role != "" && room != "" && rivalLeft(room, role) {
+				claimStayWin(room, role)
+			}
+		}
 		if atomic.LoadInt32(&dolphinUp) == 0 && played {
 			roleMu.Lock()
 			role, room := matchRole, matchRoom
@@ -226,7 +267,15 @@ func matchGuard() {
 			endedRoom = room
 			endedMu.Unlock()
 			go func() { raiseUI(); time.Sleep(1500 * time.Millisecond); raiseUI() }() // back to the app, not the desktop/Finder
-			if !final && role != "" && room != "" && time.Since(lastLive) < 10*time.Second {
+			if !final && role != "" && room != "" && atomic.LoadInt32(&resultSent) == 0 && time.Since(lastLive) < 10*time.Second {
+				for k := 0; k < 6; k++ { // did the rival leave first? then this player stayed and wins
+					if rivalLeft(room, role) {
+						claimStayWin(room, role)
+						return
+					}
+					time.Sleep(time.Second)
+				}
+				setForfeit("loss")
 				b, _, err := statsCall("POST", "/report", map[string]any{"match": room, "player": playerID(), "role": role, "left": true})
 				logf("stats: game closed before the final score, reported as a forfeit: %s %v", string(b), err)
 			} else {
