@@ -1809,7 +1809,7 @@ document.getElementById('kcSideGo').onclick=close;setTimeout(close,25000)}catch(
 window.kcLB=function(){var b=document.getElementById('lbBox'),c=document.getElementById('lbCard');b.style.display='flex';c.innerHTML='<h2>Leaderboard</h2>Loading...';
 Promise.all([fetch('/api/online/leaderboard').then(r=>r.json()).catch(()=>({top:[]})),fetch('/api/online/me').then(r=>r.json()).catch(()=>({}))]).then(function(a){
 var top=a[0].top||[],me=a[1]||{},esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
-var h='<h2>Leaderboard</h2><div style="opacity:.75;margin-bottom:10px">Ranked by win/loss ratio (3+ games). Both players must confirm a result for it to count.</div>';
+var h='<h2>Leaderboard</h2><div style="opacity:.75;margin-bottom:10px">Ranked by rating, win/loss and Rep. Both players must confirm a result for it to count.</div>';
 h+='<div class="lbr lbme"><span></span><span><b>You</b></span><span>'+(me.w||0)+'W '+(me.l||0)+'L</span><span>Rep</span><b>'+(me.rep||0)+'</b></div>';
 if(!top.length)h+='<div style="padding:14px;opacity:.8">No ranked players yet. Play an online game and confirm the winner.</div>';
 top.forEach(function(p,i){h+='<div class="lbr"><b>'+(i+1)+'</b><span>'+esc(p.name)+'</span><span>'+p.w+'W '+p.l+'L</span><span>'+p.ratio+'</span><b>'+p.rep+'</b></div>'});
