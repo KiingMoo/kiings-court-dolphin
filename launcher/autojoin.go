@@ -87,6 +87,8 @@ func autoJoin(room string) {
 	killOldDolphins()
 	if l := loadLast(); l != nil {
 		applyOnlinePicks(l.Patched) // same standard game data as the host, so the match cannot desync at frame 0
+		setCurRoom(room)
+		go postFingerprint()
 	}
 	if engineRequired() {
 		jst.set("Getting the game engine ready...", false, false, "")

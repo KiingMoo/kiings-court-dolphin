@@ -52,6 +52,7 @@ func playGame(mode, unlock string) (bool, string, error) {
 		if _, err := os.Stat(l.Patched); err == nil {
 			if mode != "single" {
 				applyOnlinePicks(l.Patched) // online: everyone gets the same standard game data
+				go postFingerprint()
 			} else if aerr := applyPicks(l.Patched); aerr != nil {
 				logf("picks: %v", aerr)
 			}

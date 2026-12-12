@@ -86,6 +86,7 @@ func registerOnline(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/online/prephost", func(w http.ResponseWriter, r *http.Request) {
 		room := r.URL.Query().Get("room")
+		setCurRoom(room)
 		ini := dolphinIni()
 		setIni(ini, "NetPlay", "TraversalChoice", "traversal")
 		if roomRe.MatchString(room) {
