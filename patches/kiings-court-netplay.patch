@@ -1,7 +1,8 @@
-diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWindow.cpp
---- a/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 14:53:11.470980661 +0000
-+++ b/Source/Core/DolphinQt/MainWindow.cpp	2026-12-11 14:53:29.901904350 +0000
-@@ -14,10 +14,16 @@
+diff --git a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWindow.cpp
+index 688ae6f..499d3f1 100644
+--- a/Source/Core/DolphinQt/MainWindow.cpp
++++ b/Source/Core/DolphinQt/MainWindow.cpp
+@@ -14,10 +14,17 @@
  #include <QIcon>
  #include <QMimeData>
  #include <QStackedWidget>
@@ -11,6 +12,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  #include <QWindow>
  
 +#include <cstdlib>
++#include <ctime>
 +#include <fstream>
 +
 +#include "Core/HW/Memmap.h"
@@ -18,7 +20,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  #include <fmt/format.h>
  
  #include <future>
-@@ -259,8 +263,81 @@
+@@ -259,8 +266,81 @@ MainWindow::MainWindow(Core::System& system, std::unique_ptr<BootParameters> boo
  
    InitCoreCallbacks();
  
@@ -100,7 +102,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  #ifdef USE_RETRO_ACHIEVEMENTS
    AchievementManager::GetInstance().Init(reinterpret_cast<void*>(winId()));
    if (AchievementManager::GetInstance().IsHardcoreModeActive())
-@@ -1287,6 +1364,11 @@
+@@ -1287,6 +1367,11 @@ void MainWindow::ShowRenderWidget()
  
      m_render_widget->showNormal();
      m_render_widget->restoreGeometry(m_render_widget_geometry);
@@ -112,7 +114,7 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
    }
  }
  
-@@ -1755,6 +1837,77 @@
+@@ -1755,6 +1840,127 @@ bool MainWindow::NetPlayHost(const UICommon::GameFile& game)
    return NetPlayJoin();
  }
  
@@ -135,6 +137,13 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
 +  };
 +
 +  static int tries = 0;
++  // Kiing's Court: plain-text event log next to the status file, uploaded by the launcher so failed joins can be diagnosed.
++  auto kclog = [&](const std::string& s) {
++    if (status_env == nullptr)
++      return;
++    std::ofstream lf(std::string(status_env) + ".log", std::ios::app);
++    lf << std::time(nullptr) << " " << mode << " " << s << "\n";
++  };
 +  Config::SetBaseOrCurrent(Config::NETPLAY_TRAVERSAL_CHOICE, std::string("traversal"));
 +  Config::SetBaseOrCurrent(Config::NETPLAY_USE_INDEX, false);
 +  // Same-network players cannot reach each other through the traversal server, so the host always also
@@ -145,13 +154,48 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
 +
 +  if (mode == "join")
 +  {
++    // Wait until our game list has the game, otherwise Dolphin reports "Not found" for us and the host cannot start.
++    static bool kc_list_ok = false;
++    if (!kc_list_ok)
++    {
++      const char* jg = std::getenv("KC_GAME_ID");
++      const std::string jgid = jg ? jg : "";
++      const auto& jmodel = m_game_list->GetGameListModel();
++      for (int i = 0; i < jmodel.rowCount(QModelIndex()); i++)
++      {
++        std::shared_ptr<const UICommon::GameFile> g = jmodel.GetGameFile(i);
++        if (g && g->GetGameID() == jgid)
++        {
++          kc_list_ok = true;
++          break;
++        }
++      }
++      if (!kc_list_ok && ++tries < 40)
++      {
++        status("waiting for game list");
++        if (tries == 1)
++          kclog("waiting for game list");
++        QTimer::singleShot(750, this, &MainWindow::KcAutoNetPlay);
++        return;
++      }
++      kclog(kc_list_ok ? "game list ready" : "game list never showed the game, joining anyway");
++      tries = 0;
++    }
 +    const char* addr = std::getenv("KC_HOST_ADDR");
 +    if (addr != nullptr && *addr != 0)
 +    {
 +      Config::SetBaseOrCurrent(Config::NETPLAY_TRAVERSAL_CHOICE, std::string("direct"));
 +      Config::SetBaseOrCurrent(Config::NETPLAY_ADDRESS, std::string(addr));
 +      Config::SetBaseOrCurrent(Config::NETPLAY_CONNECT_PORT, static_cast<u16>(2626));
-+      status(NetPlayJoin() ? "joined-direct" : "error:could not join direct");
++      const bool ok = NetPlayJoin();
++      kclog(ok ? "joined direct" : "join direct failed");
++      if (!ok && ++tries < 6)
++      {
++        status("retrying join");
++        QTimer::singleShot(3000, this, &MainWindow::KcAutoNetPlay);
++        return;
++      }
++      status(ok ? "joined-direct" : "error:could not join direct");
 +      return;
 +    }
 +    const char* code = std::getenv("KC_HOST_CODE");
@@ -161,7 +205,15 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
 +      return;
 +    }
 +    Config::SetBaseOrCurrent(Config::NETPLAY_HOST_CODE, std::string(code));
-+    status(NetPlayJoin() ? "joined" : "error:could not join");
++    const bool ok = NetPlayJoin();
++    kclog(ok ? "joined" : "join failed");
++    if (!ok && ++tries < 6)
++    {
++      status("retrying join");
++      QTimer::singleShot(3000, this, &MainWindow::KcAutoNetPlay);
++      return;
++    }
++    status(ok ? "joined" : "error:could not join");
 +    return;
 +  }
 +
@@ -190,10 +242,11 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWin
  void MainWindow::NetPlayQuit()
  {
    Settings::Instance().ResetNetPlayClient();
-diff -ruN a/Source/Core/DolphinQt/MainWindow.h b/Source/Core/DolphinQt/MainWindow.h
---- a/Source/Core/DolphinQt/MainWindow.h	2026-12-11 14:53:11.480553600 +0000
-+++ b/Source/Core/DolphinQt/MainWindow.h	2026-12-11 14:53:11.496372510 +0000
-@@ -194,6 +194,7 @@
+diff --git a/Source/Core/DolphinQt/MainWindow.h b/Source/Core/DolphinQt/MainWindow.h
+index 93490ea..4762e37 100644
+--- a/Source/Core/DolphinQt/MainWindow.h
++++ b/Source/Core/DolphinQt/MainWindow.h
+@@ -194,6 +194,7 @@ private:
  #endif  // USE_RETRO_ACHIEVEMENTS
  
    void NetPlayInit();
@@ -201,10 +254,11 @@ diff -ruN a/Source/Core/DolphinQt/MainWindow.h b/Source/Core/DolphinQt/MainWindo
    bool NetPlayJoin();
    bool NetPlayHost(const UICommon::GameFile& game);
    void NetPlayQuit();
-diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
---- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 14:53:11.491072465 +0000
-+++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp	2026-12-11 14:53:11.496372510 +0000
-@@ -21,8 +21,13 @@
+diff --git a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
+index c4ebae4..4336443 100644
+--- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
++++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
+@@ -21,8 +21,15 @@
  #include <QSplitter>
  #include <QTableWidget>
  #include <QTextBrowser>
@@ -215,10 +269,12 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
 +#include <cmath>
 +#include <cstdlib>
 +#include <fstream>
++#include <map>
++#include <ctime>
  #include <utility>
  
  #ifdef HAS_LIBMGBA
-@@ -92,6 +97,8 @@
+@@ -92,6 +99,8 @@ QString InetAddressToString(const Common::TraversalInetAddress& addr)
  }
  }  // namespace
  
@@ -227,7 +283,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  NetPlayDialog::NetPlayDialog(const GameListModel& game_list_model,
                               StartGameCallback start_game_callback, QWidget* parent)
      : QDialog(parent), m_game_list_model(game_list_model),
-@@ -396,6 +403,13 @@
+@@ -396,6 +405,13 @@ void NetPlayDialog::ConnectWidgets()
    });
  
    connect(&Settings::Instance(), &Settings::EmulationStateChanged, this, [this](Core::State state) {
@@ -241,7 +297,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
      if (isVisible())
      {
        GameStatusChanged(state != Core::State::Uninitialized);
-@@ -546,6 +560,20 @@
+@@ -546,6 +562,20 @@ void NetPlayDialog::show(std::string nickname, bool use_traversal)
  
    SetOptionsEnabled(true);
  
@@ -262,7 +318,19 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
    QDialog::show();
    UpdateGUI();
  }
-@@ -612,10 +640,56 @@
+@@ -601,6 +631,11 @@ void NetPlayDialog::UpdateDiscordPresence()
+ #endif
+ }
+ 
++static bool kc_kstatus_changed(int before, int now)
++{
++  return before != now;
++}
++
+ void NetPlayDialog::UpdateGUI()
+ {
+   const auto client = Settings::Instance().GetNetPlayClient();
+@@ -612,10 +647,56 @@ void NetPlayDialog::UpdateGUI()
    const auto players = client->GetPlayers();
  
    if (static_cast<int>(players.size()) != m_player_count && m_player_count != 0)
@@ -320,7 +388,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
    const int selection_pid = m_players_list->currentItem() ?
                                  m_players_list->currentItem()->data(Qt::UserRole).toInt() :
                                  -1;
-@@ -688,6 +762,11 @@
+@@ -688,6 +769,11 @@ void NetPlayDialog::UpdateGUI()
    if (!server)
      return;
  
@@ -332,7 +400,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
    const bool is_local_ip_selected = m_room_box->currentIndex() > (m_use_traversal ? 1 : 0);
    if (is_local_ip_selected)
    {
-@@ -754,6 +833,27 @@
+@@ -754,6 +840,52 @@ void NetPlayDialog::UpdateGUI()
      m_hostcode_action_button->setText(tr("Copy"));
      m_is_copy_button_retry = false;
    }
@@ -344,11 +412,36 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
 +    f << "players=" << m_player_count << "\n";
 +  }
 +  static bool kc_started = false;
++  // Kiing's Court: every player must have the exact same game ("OK") before we start, and each change goes in the log.
++  int kc_ok = 0;
++  {
++    static std::map<int, int> kc_seen;
++    for (int i = 0; i < m_player_count && i < static_cast<int>(players.size()); i++)
++    {
++      const auto* kp = players[i];
++      if (kp->game_status == NetPlay::SyncIdentifierComparison::SameGame)
++        kc_ok++;
++      auto it = kc_seen.find(kp->pid);
++      if (kc_kstatus_changed(it == kc_seen.end() ? -1 : it->second, static_cast<int>(kp->game_status)) &&
++          kc_status != nullptr)
++      {
++        kc_seen[kp->pid] = static_cast<int>(kp->game_status);
++        std::ofstream lf(std::string(kc_status) + ".log", std::ios::app);
++        lf << std::time(nullptr) << " host player " << kp->pid << " (" << kp->name << ") game status "
++           << static_cast<int>(kp->game_status) << " ping " << kp->ping << " ms\n";
++      }
++    }
++    if (kc_status != nullptr)
++    {
++      std::ofstream f2(kc_status, std::ios::app);
++      f2 << "players_ok=" << kc_ok << "\n";
++    }
++  }
 +  // With KC_WAIT_GO the launcher decides when the game starts (after its match intro): it creates <status>.go
 +  const bool kc_go_ok = std::getenv("KC_WAIT_GO") == nullptr ||
 +                        (kc_status != nullptr && std::ifstream(std::string(kc_status) + ".go").good());
 +  if (kc_auto != nullptr && kc_go_ok && !kc_started && m_player_count >= std::atoi(kc_auto) &&
-+      Common::g_TraversalClient != nullptr &&
++      kc_ok >= std::atoi(kc_auto) && Common::g_TraversalClient != nullptr &&
 +      Common::g_TraversalClient->GetState() == Common::TraversalClient::State::Connected)
 +  {
 +    if (Settings::Instance().GetNetPlayServer()->RequestStartGame())
@@ -360,7 +453,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  }
  
  // NetPlayUI methods
-@@ -805,7 +905,8 @@
+@@ -805,7 +937,8 @@ void NetPlayDialog::DisplayMessage(const QString& msg, const std::string& color,
  void NetPlayDialog::AppendChat(const std::string& msg)
  {
    DisplayMessage(QString::fromStdString(msg), "");
@@ -370,7 +463,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
  }
  
  void NetPlayDialog::OnMsgChangeGame(const NetPlay::SyncIdentifier& sync_identifier,
-@@ -861,8 +962,19 @@
+@@ -861,8 +994,19 @@ void NetPlayDialog::SetOptionsEnabled(bool enabled)
    m_record_input_action->setEnabled(enabled);
  }
  

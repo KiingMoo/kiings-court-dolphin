@@ -134,6 +134,12 @@ func allowFirewallRule(rule, exe string) (bool, string) {
 	if err := hidden("netsh", "advfirewall", "firewall", "show", "rule", "name="+rule).Run(); err == nil {
 		return true, ""
 	}
+	// ask Windows only once per program file: a "No" or a closed prompt must never come back at every start or mid-queue
+	mark := filepath.Join(dataDir(), "fw_asked_"+strings.ReplaceAll(rule, " ", "_")+".txt")
+	if b, err := os.ReadFile(mark); err == nil && string(b) == exe {
+		return false, "Windows firewall is not set up for Dolphin. If online play will not connect, allow Dolphin in Windows Firewall."
+	}
+	_ = os.WriteFile(mark, []byte(exe), 0o644)
 	_, err := psFile(`try {
   Start-Process -FilePath netsh -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList 'advfirewall firewall add rule name="` + rule + `" dir=in action=allow program="` + q(exe) + `" enable=yes profile=any'
   'ok'

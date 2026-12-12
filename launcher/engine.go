@@ -218,12 +218,10 @@ func downloadEngine() error {
 func engineStart(kv ...string) (*exec.Cmd, error) {
 	tuneDolphin()
 	os.Remove(engineStatusFile())
-	for _, ext := range []string{".net", ".phase", ".go"} {
+	for _, ext := range []string{".net", ".phase", ".go", ".log"} {
 		os.Remove(engineStatusFile() + ext)
 	}
-	if ok, note := allowFirewallRule("Kiings Court Engine", enginePath()); !ok {
-		logf("engine: firewall: %s", note)
-	}
+	// firewall rules are set up once at launcher start (fw.go); asking again here popped a Windows prompt over the match screen
 	cmd := exec.Command(enginePath(), "-u", filepath.Join(dolphinHome(), "User"))
 	cmd.Dir = engineDir()
 	players := "2"

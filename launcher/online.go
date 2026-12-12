@@ -346,6 +346,19 @@ func uploadLog(reason string) {
 	if len(b) > 12000 {
 		b = b[len(b)-12000:]
 	}
+	// add what the engine saw during netplay (join steps, each player's game status, ping, route) so a failed 2v2 can be explained
+	extra := ""
+	for _, ext := range []string{".log", ".net", ""} {
+		if eb, err := os.ReadFile(engineStatusFile() + ext); err == nil && len(eb) > 0 {
+			if len(eb) > 3000 {
+				eb = eb[len(eb)-3000:]
+			}
+			extra += "\n--- engine" + ext + " ---\n" + string(eb)
+		}
+	}
+	if len(extra) > 0 {
+		b = append(b, []byte(extra)...)
+	}
 	body, _ := json.Marshal(map[string]string{"id": playerID(), "build": itoa(appBuild), "os": runtime.GOOS, "reason": reason, "text": string(b)})
 	cl := &http.Client{Timeout: 8 * time.Second}
 	if r, err := cl.Post(onlineServer+"/log", "text/plain", strings.NewReader(string(body))); err == nil {
