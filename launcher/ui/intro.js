@@ -119,7 +119,7 @@ function start(r,me,opts){
  });
  const homeIsMine=myTeam===0,mySide=homeIsMine?"HOME":"AWAY",rvSide=homeIsMine?"AWAY":"HOME";
  tl.prepend(el("div","in-side away","AWAY"));tr.prepend(el("div","in-side home","HOME"));
- const sideBan=el("div","in-sidebanner "+mySide.toLowerCase());sideBan.innerHTML="YOU ARE <b>"+mySide+"</b>";ui.append(sideBan);
+ const sideBan=el("div","in-sidebanner "+mySide.toLowerCase());sideBan.innerHTML="YOU ARE <b>"+mySide+"</b><span class=\"sb2\">"+(mySide==="HOME"?"CHOOSE THE RIGHT SIDE &#9654;":"&#9664; CHOOSE THE LEFT SIDE")+"</span><span class=\"sb3\">"+(mySide==="HOME"?"Home is always on the right of the screen":"Away is always on the left of the screen")+"</span>";ui.append(sideBan);
  /* rotating pages: comparison, records, rank (one display after another until the game loads) */
  const pg=el("div","in-pages");cmp.classList.add("pgi","on");pg.append(cmp);
  const mk=(title,rowsF)=>{const d=el("div","pgi");d.append(el("div","pgt",title));rowsF.forEach(([lab,x,y])=>{const rw=el("div","pgr");rw.append(el("b",null,x),el("span",null,lab),el("b",null,y));d.append(rw)});pg.append(d);return d};

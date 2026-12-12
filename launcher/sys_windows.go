@@ -563,18 +563,55 @@ func ourWindows() []uintptr {
 	return out
 }
 
+// engineWindows are the visible windows of the engine process (the game window, NetPlay window, pop-ups).
+func engineWindows(pid uint32) []uintptr {
+	var out []uintptr
+	cb := syscall.NewCallback(func(h uintptr, _ uintptr) uintptr {
+		if v, _, _ := pIsWindowVis.Call(h); v == 0 {
+			return 1
+		}
+		var wp uint32
+		pGetWindowPid.Call(h, uintptr(unsafe.Pointer(&wp)))
+		if wp == pid {
+			out = append(out, h)
+		}
+		return 1
+	})
+	pEnumWindows.Call(cb, 0)
+	return out
+}
+
 func holdUIFront() {
-	const topmost, notopmost, bottom = ^uintptr(0), ^uintptr(1), uintptr(1)
+	const topmost, notopmost, bottom, top = ^uintptr(0), ^uintptr(1), uintptr(1), uintptr(0)
 	const flags = 0x0001 | 0x0002 | 0x0010 // no size, no move, no activate
-	for i := 0; i < 330 && engineHolding(); i++ {
+	enginePid := func() uint32 {
+		if c := dolphinCmd; c != nil && c.Process != nil {
+			return uint32(c.Process.Pid)
+		}
+		return 0
+	}
+	for i := 0; i < 2400 && engineHolding(); i++ {
 		for _, h := range ourWindows() {
 			pSetWindowPos.Call(h, topmost, 0, 0, 0, 0, flags)
 		}
-		time.Sleep(700 * time.Millisecond)
+		// Every engine window (game, NetPlay, pop-ups) is pushed behind everything while the match screen is up.
+		if pid := enginePid(); pid != 0 {
+			for _, h := range engineWindows(pid) {
+				pSetWindowPos.Call(h, bottom, 0, 0, 0, 0, flags)
+			}
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 	for _, h := range ourWindows() {
 		pSetWindowPos.Call(h, notopmost, 0, 0, 0, 0, flags)
-		if atomic.LoadInt32(&engineLive) == 1 { // released into the game: let the game take the screen; a cancelled match keeps the launcher up
+	}
+	if atomic.LoadInt32(&engineLive) == 1 { // released into the game: the game takes the screen
+		if pid := enginePid(); pid != 0 {
+			for _, h := range engineWindows(pid) {
+				pSetWindowPos.Call(h, top, 0, 0, 0, 0, flags)
+			}
+		}
+		for _, h := range ourWindows() {
 			pSetWindowPos.Call(h, bottom, 0, 0, 0, 0, flags)
 		}
 	}

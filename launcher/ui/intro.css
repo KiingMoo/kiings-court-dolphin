@@ -163,3 +163,11 @@
 #kcIntro .lb-fill::before{background:linear-gradient(90deg,transparent,#d8f4ff);width:34px;opacity:1;filter:blur(2px)}
 #kcIntro .lb-fill::after{background:repeating-linear-gradient(115deg,rgba(255,255,255,.2) 0 10px,transparent 10px 26px)}
 #kcIntro .lb::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#8fe0ff,transparent);box-shadow:0 0 14px #5cc8ff}
+
+/* the side you must choose: big, colored by side, and it stays up for the whole match screen */
+#kcIntro .in-sidebanner{top:70px;padding:16px 46px 14px;font-size:44px;text-align:center;line-height:1.08;opacity:1;transform:translateX(-50%);animation:sbPulse 1.4s ease-in-out infinite;border:2px solid rgba(255,255,255,.55)}
+#kcIntro .in-sidebanner .sb2{display:block;margin-top:6px;font-size:30px;letter-spacing:.1em;color:#fff}
+#kcIntro .in-sidebanner .sb3{display:block;margin-top:4px;font:600 14px Inter,Arial;letter-spacing:.12em;opacity:.85;font-style:normal}
+#kcIntro .in-sidebanner.home{background:linear-gradient(120deg,rgba(60,150,255,.95),rgba(10,50,130,.95));box-shadow:0 0 70px rgba(60,150,255,.8)}
+#kcIntro .in-sidebanner.away{background:linear-gradient(120deg,rgba(255,150,40,.95),rgba(150,60,5,.95));box-shadow:0 0 70px rgba(255,140,30,.8)}
+@keyframes sbPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.045)}}
