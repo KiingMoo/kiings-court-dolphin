@@ -1,0 +1,93 @@
+TEST 67 - THE BIG TEST (online result flow)
+Fixes the app not opening (build 66 crashed at start). For Mac, delete the old Kiings Court GC from ~/Applications, then open this one with Start Kiings Court.command. Your game, saves and look choices are kept. Apple-silicon Macs only. Not tested by me on a real Mac.
+New (Mac): if the first try to reach the host fails ('Could not communicate with host'), the app now restarts the join by itself, up to 3 times. If you still get that error 4 times in a row, check System Settings > Privacy & Security > Local Network and allow Kiings Court / Dolphin.
+New: a REPORT A PROBLEM button is always on the Play Online screen. The side screen now tells you Casual = MEDIUM, Ranked = LEGENDARY, and the host is now assumed to be on the left (AWAY).
+New: after the final score the game closes by itself, the result screen asks which side you were on (HOME = right, AWAY = left; tap Switch if wrong), your Rep bar fills, then it counts 3-2-1 and returns to Play Online. There is a 'Report a problem' link on the result screen. The app should come back to the front after the game (this is the main thing I need you to check on Mac).
+
+TEST 65 - THE LAUNCHER (UPDATES ITSELF) + DUNK SMOOTHING
+First time you open this, the app copies itself to a permanent home (Windows: a Desktop and Start-menu shortcut called Kiings Court GC. Mac: ~/Applications/Kiings Court GC) and opens from there. After that, use that one. When I send an update, it installs itself in place and reopens: no more deleting and reinstalling. Your game, saves and look choices are kept separately and are never touched.
+There is no update channel published yet, so this build just checks and finds none. I will publish a test update next so you can watch it update itself (needs your OK).
+Dunk smoothing: shaders are prepared before tip-off and the game no longer waits on a pretend slow disc. This targets the lag spikes on dunks.
+Not tested by me on a real PC or Mac.
+
+TEST 43 - THE GAME ENGINE ALWAYS OPENS (NO MORE PLAIN DOLPHIN)
+Before, if you were matched while the Kiing's Court game engine was still downloading, the app quietly opened the normal Dolphin 2609 instead, and nothing connected. Now: the engine downloads in the background as soon as the app opens, matchmaking waits until it is ready (with a percentage), and online play never opens the plain Dolphin.
+Same test as TEST 42 (lag fixes, closer opponents). Not tested by me on a real PC or Mac.
+
+TEST 42 - LAG FIXES + CLOSER OPPONENTS
+The host now plays with no input delay (host input authority) and the joiner buffer adjusts itself from the live ping. The app shows Connection: Great/Good/Okay/Rough while you play, with a cable tip when Wi-Fi spikes. The match screen shows the estimated ping. Opponents who are closer to you are matched first. The new engine downloads once (about 30-95 MB); wait for Getting the game engine ready to finish.
+OWNER: run Deploy.bat once so closer-opponent matching works (the older server just matches anyone).
+Not tested by me on a real PC or Mac.
+
+TEST 41 - SAME-NETWORK CONNECTION
+Both computers can now connect even on the SAME Wi-Fi (the app connects them directly). The new game engine downloads again the first time (about 30-95 MB): wait for 'Getting the game engine ready' to finish. The joiner's screen shows a 'match code'.
+Windows: press Yes on the one firewall prompt.
+Not tested by me on a real PC or Mac.
+
+TEST 33 - WINDOWS SELF-REPORTING
+Windows now records any PowerShell error and checks the script for typos when one fails, and that goes into the log sent to Javon.
+Everything else is the same as TEST 32 (Mac permission check, leftover Dolphin cleanup, automatic logs).
+
+TEST 33 - THE APP REPORTS ITS OWN PROBLEMS
+The app now checks its own Mac scripts at startup and warns on screen if one is broken.
+Every app now sends its problem log to the online server automatically (startup, Find match, join/host results), so Javon can read what happened on any machine without anyone sending files.
+OWNER: run Deploy.bat once so the server can receive these logs (the older server just ignores them).
+
+TEST 32 - MAC PERMISSION CHECK
+Every new build is signed fresh, so macOS can forget the permission you gave the last one. That would make the Mac do nothing, silently.
+Now Find match checks it first and shows a message that stays on screen: System Settings > Privacy and Security > Accessibility (and Automation) > switch on Kiings Court GC.
+Warnings (server, relay, firewall, permission) now stay on screen while searching instead of flashing away.
+Your own Dolphin or other Dolphins are never touched.
+
+TEST 31 - LEFTOVER DOLPHIN FIX (why the Mac did nothing)
+A Dolphin left open from an earlier attempt kept a blank NetPlay window, and the app thought a session was already running.
+Now the app closes any old copy of ITS OWN Dolphin before every host and every join. It never touches other Dolphins.
+Close any open Dolphin windows from earlier tests before you start.
+
+TEST 30 - MAC HOSTING + 5-MINUTE QUEUE
+Mac host: the app now waits for Dolphin's game list to load, then selects NBA Street Vol 2 in several ways (and logs which worked).
+Queue: searches for up to 5 minutes, shows a timer and how many other players are searching right now.
+Joiner: now waits up to 5 minutes for the host to be ready.
+
+TEST 29 - THE HOST NEVER SENT ITS CODE (FOUND IT)
+The two app routes the host page polls to read the session code and press Start were missing from the app.
+So the host opened Dolphin fine but never published a code, and the joiner waited for nothing.
+Fixed: the app itself now reads the code from Dolphin, sends it to the server, and writes the server's answer to the problem log.
+The joiner now opens Dolphin straight away, waits up to ~2 minutes, and tries BOTH the code and Dolphin's session list.
+Update popup: both of you get it automatically (build 28). Deploy.bat is still worth running once (server now reports its version).
+No paid Cloudflare plan is needed.
+
+KIING'S COURT - GAMECUBE EDITION, MAC TEST 28 (Apple Silicon: M1, M2, M3, M4)
+
+THIS IS A TEST BUILD. IT HAS NOT BEEN RUN ON A MAC YET. YOU ARE THE FIRST.
+If anything stops, the problem log tells me exactly where. See "IF SOMETHING GOES WRONG".
+
+1. OPEN IT THE FIRST TIME
+   Double-click "Start Kiings Court.command".
+   macOS will say it cannot verify the file (it is not from the App Store).
+   Press Done, then open System Settings > Privacy & Security, scroll down, press
+   "Open Anyway" next to the message, and confirm. You only do this once.
+   If you prefer Terminal, paste this (adjust the folder):
+       xattr -cr "/path/to/Kiings Court GC.app" && open "/path/to/Kiings Court GC.app"
+
+2. INSTALL
+   The app opens in its own window. Accept the terms and choose your own NBA Street
+   Vol. 2 GameCube file (.iso or .ciso is best; .rvz works if the Dolphin it downloads
+   includes its converter). The app downloads Dolphin for you.
+
+3. PLAY ONLINE
+   Press Find match. Joining is automatic, but macOS will ask for permission the first
+   time the app tries to control Dolphin:
+     - "Kiings Court GC wants to control System Events" -> press OK
+     - Then System Settings opens at Accessibility. Turn on "Kiings Court GC".
+   Press Find match again after allowing it. You do not touch the mouse or keyboard
+   during the join after that.
+
+4. UPDATES
+   When a new build is ready, the app shows an "Update available" popup. One click.
+
+IF SOMETHING GOES WRONG
+   Open Finder > Go > Go to Folder and paste:
+       ~/Library/Application Support/KiingCourtGC
+   Send me the file install_log.txt. The screen also shows the exact reason in red.
+   If the Claude app on this Mac has this chat open and a folder added, I can read it myself.

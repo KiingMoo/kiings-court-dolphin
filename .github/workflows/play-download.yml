@@ -1,0 +1,30 @@
+name: play-download
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package
+        run: |
+          B=https://github.com/${{ github.repository }}/releases/download/app
+          mkdir -p w/KiingsCourtGC_Windows m/KiingsCourtGC_Mac l/KiingsCourtGC_Linux
+          curl -sL $B/kc-app-win.exe -o "w/KiingsCourtGC_Windows/Kiings Court GC.exe"
+          cp download/README_win.txt w/KiingsCourtGC_Windows/README.txt
+          cp -r download/mac_extra/. m/KiingsCourtGC_Mac/
+          mkdir -p "m/KiingsCourtGC_Mac/Kiings Court GC.app/Contents/MacOS"
+          curl -sL $B/kc-app-mac -o "m/KiingsCourtGC_Mac/Kiings Court GC.app/Contents/MacOS/KiingsCourtGC"
+          chmod +x "m/KiingsCourtGC_Mac/Kiings Court GC.app/Contents/MacOS/KiingsCourtGC" m/KiingsCourtGC_Mac/*.command || true
+          curl -sL $B/kc-app-linux -o l/KiingsCourtGC_Linux/kiings-court-gc; chmod +x l/KiingsCourtGC_Linux/kiings-court-gc
+          printf 'Run: ./kiings-court-gc  (needs Chrome, Chromium, Edge or Brave). You need your own NBA Street Vol. 2 GameCube game file.\n' > l/KiingsCourtGC_Linux/README.txt
+          (cd w && zip -qr ../Kiings_Court_GC_Windows.zip .)
+          (cd m && zip -qr ../Kiings_Court_GC_Mac.zip .)
+          (cd l && tar czf ../Kiings_Court_GC_Linux.tar.gz .)
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete play -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create play Kiings_Court_GC_Windows.zip Kiings_Court_GC_Mac.zip Kiings_Court_GC_Linux.tar.gz -R ${{ github.repository }} -t "Kiing's Court GC - Download" -n "Download for your system. Windows: unzip, run Kiings Court GC.exe. Mac (Apple silicon): unzip, open Start Kiings Court.command. Linux: extract and run kiings-court-gc. You need your own NBA Street Vol. 2 GameCube game file. After the first install the app updates itself."
