@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -140,6 +141,18 @@ func registerStats(mux *http.ServeMux) {
 		}
 		w.Header().Set("content-type", "application/json")
 		w.Write(b)
+	})
+	mux.HandleFunc("/api/online/isadmin", func(w http.ResponseWriter, r *http.Request) { // admin build: exe named *ADMIN*, or an admin.flag file beside it
+		ok := false
+		if self, e := os.Executable(); e == nil {
+			if strings.Contains(strings.ToUpper(filepath.Base(self)), "ADMIN") {
+				ok = true
+			}
+			if _, e := os.Stat(filepath.Join(filepath.Dir(self), "admin.flag")); e == nil {
+				ok = true
+			}
+		}
+		jsonOutAny(w, map[string]any{"admin": ok})
 	})
 	mux.HandleFunc("/api/online/ended", func(w http.ResponseWriter, r *http.Request) {
 		endedMu.Lock()
