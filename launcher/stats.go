@@ -105,6 +105,12 @@ func registerStats(mux *http.ServeMux) {
 		w.Header().Set("content-type", "application/json")
 		w.Write(b)
 	})
+	mux.HandleFunc("/api/online/ended", func(w http.ResponseWriter, r *http.Request) {
+		endedMu.Lock()
+		room := endedRoom
+		endedMu.Unlock()
+		jsonOutAny(w, map[string]string{"room": room})
+	})
 	mux.HandleFunc("/api/online/me", func(w http.ResponseWriter, r *http.Request) {
 		b, _, err := statsCall("GET", "/player?id="+url.QueryEscape(playerID()), nil)
 		if err != nil {
@@ -119,6 +125,11 @@ func registerStats(mux *http.ServeMux) {
 // matchGuard enforces "no quitting": once a game is really being played, closing the game (Escape, Quit,
 // closing the window) before the final score counts as a forfeit, so the quitter takes the loss and the
 // other player the win. It only counts when the live score was still running moments before the game closed.
+var endedMu sync.Mutex
+var endedRoom string
+
+// matchGuard enforces "no quitting" (see above). It also records that the game closed after being played, so the
+// launcher can ask both players who won even when the game's final score could not be read.
 func matchGuard() {
 	played, final := false, false
 	var lastLive time.Time
@@ -138,6 +149,9 @@ func matchGuard() {
 			roleMu.Lock()
 			role, room := matchRole, matchRoom
 			roleMu.Unlock()
+			endedMu.Lock()
+			endedRoom = room
+			endedMu.Unlock()
 			if !final && role != "" && room != "" && time.Since(lastLive) < 10*time.Second {
 				b, _, err := statsCall("POST", "/report", map[string]any{"match": room, "player": playerID(), "role": role, "left": true})
 				logf("stats: game closed before the final score, reported as a forfeit: %s %v", string(b), err)
