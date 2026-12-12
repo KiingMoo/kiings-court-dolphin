@@ -28,7 +28,13 @@ func playGame(mode, unlock string) (bool, string, error) {
 		l.Grind = unlock == "0"
 		saveLast(*l)
 	}
-	if err := writeGameIni(dolphinHome(), !l.Grind); err != nil {
+	// Online games always start with everything unlocked, whatever the player chose for offline play: every player must
+	// have the exact same roster and game state or the match desyncs (locked players show as yellow triangles).
+	unlockAll := !l.Grind
+	if mode != "single" {
+		unlockAll = true
+	}
+	if err := writeGameIni(dolphinHome(), unlockAll); err != nil {
 		return false, "", err
 	}
 	boot := l.ISO

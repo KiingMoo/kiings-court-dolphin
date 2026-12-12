@@ -79,7 +79,7 @@ func autoJoin(room string) {
 	ini := dolphinIni()
 	setIni(ini, "NetPlay", "TraversalChoice", "traversal")
 	if l := loadLast(); l != nil {
-		writeGameIni(dir, !l.Grind)
+		writeGameIni(dir, true) // online: everything unlocked for every player, so all games match
 	}
 	if dolphinCmd != nil && dolphinCmd.Process != nil && atomic.LoadInt32(&dolphinUp) == 1 {
 		dolphinCmd.Process.Kill()

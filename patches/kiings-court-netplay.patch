@@ -289,7 +289,7 @@ diff -ruN a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/Dolphi
 +    static int kc_buffer = 3;
 +    static int lower_votes = 0;
 +    int target = static_cast<int>(std::ceil(peak / 33.4)) + 2;
-+    target = std::clamp(target, 2, 10);
++    target = std::clamp(target + (m_player_count > 2 ? 2 : 0), 2, 12);
 +    if (!server && recent_n >= 3)
 +    {
 +      if (target > kc_buffer)
