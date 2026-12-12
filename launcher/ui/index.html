@@ -1751,7 +1751,7 @@ function poll(){me(function(j){if(!j)return;if(j.doubleXp)$('kcRxp').style.displ
 window.kcRes={status:function(j){if(j&&j.counted)$('kcRrp').textContent='Result counted!';else if(j&&j.disputed)$('kcRrp').textContent='You and your opponent picked different winners. Nothing recorded.';else $('kcRrp').textContent='Waiting for your opponent to confirm...'},pick:function(w){window.kcWon(w);home=w==='home'?1:0;away=w==='home'?0:1;paint();$('kcRav').textContent='-';$('kcRbv').textContent='-'}};
 window.kcResult=function(s){if(!role||shown===room)return;shown=room;tries=0;me(function(j){rep0=j&&typeof j.rep==='number'?j.rep:0;if(j&&j.doubleXp)$('kcRxp').style.display='inline-block';
 if(s&&s.ok){home=s.a;away=s.b;paint();setTimeout(poll,6000)}else{o.className='on';$('kcRh').textContent='GAME OVER';$('kcRav').textContent='-';$('kcRbv').textContent='-';$('kcRpk').style.display='block';$('kcRrp').textContent='';setTimeout(poll,6000)}})};
-$('kcRok').onclick=function(){cancelAnimationFrame(raf);o.className=''};
+$('kcRok').onclick=function(){cancelAnimationFrame(raf);o.className='';var b=document.querySelector('.ni[data-p="so"]');if(b)b.click()};
 setInterval(function(){fetch('/api/online/role').then(function(r){return r.json()}).then(function(j){if(j.room!==room){room=j.room||'';if(!room)shown='';rep0=null}role=j.role||''}).catch(function(){})},3000);
 }catch(e){}})();
 </script>

@@ -598,6 +598,18 @@ func engineWindows(pid uint32) []uintptr {
 	return append([]uintptr(nil), enumOut...)
 }
 
+// raiseUI brings the launcher window back in front once the game has closed, so both players land back on the app.
+func raiseUI() {
+	showWin := u32.NewProc("ShowWindow")
+	fg := u32.NewProc("SetForegroundWindow")
+	for _, h := range ourWindows() {
+		showWin.Call(h, 9)                                     // SW_RESTORE
+		pSetWindowPos.Call(h, ^uintptr(0), 0, 0, 0, 0, 0x0003) // topmost, no size/move
+		pSetWindowPos.Call(h, ^uintptr(1), 0, 0, 0, 0, 0x0003) // then back to normal, but now above the rest
+		fg.Call(h)
+	}
+}
+
 func holdUIFront() {
 	const topmost, notopmost, bottom, top = ^uintptr(0), ^uintptr(1), uintptr(1), uintptr(0)
 	const flags = 0x0001 | 0x0002 | 0x0010 // no size, no move, no activate

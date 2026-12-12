@@ -41,3 +41,4 @@ func fastGameCandidates() []string { return nil }
 func allowFirewallRule(rule, exe string) (bool, string) { return true, "" }
 
 func holdUIFront() {}
+func raiseUI()     {}

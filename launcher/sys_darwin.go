@@ -59,6 +59,15 @@ func holdUIFront() {
 	}
 }
 
+// raiseUI brings the launcher window back in front once the game has closed.
+func raiseUI() {
+	if uiApp != "" {
+		exec.Command("open", "-a", uiApp).Run()
+		return
+	}
+	exec.Command("osascript", "-e", `tell application "Safari" to activate`).Run()
+}
+
 func openUI(url string) {
 	prof := filepath.Join(dataDir(), "browserprofile")
 	for _, app := range []string{"Google Chrome", "Microsoft Edge", "Brave Browser"} {

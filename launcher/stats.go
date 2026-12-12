@@ -186,6 +186,7 @@ func matchGuard() {
 			endedMu.Lock()
 			endedRoom = room
 			endedMu.Unlock()
+			go func() { raiseUI(); time.Sleep(1500 * time.Millisecond); raiseUI() }() // back to the app, not the desktop/Finder
 			if !final && role != "" && room != "" && time.Since(lastLive) < 10*time.Second {
 				b, _, err := statsCall("POST", "/report", map[string]any{"match": room, "player": playerID(), "role": role, "left": true})
 				logf("stats: game closed before the final score, reported as a forfeit: %s %v", string(b), err)
