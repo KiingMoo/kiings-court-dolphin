@@ -80,15 +80,6 @@ func registerStats(mux *http.ServeMux) {
 		w.Header().Set("content-type", "application/json")
 		w.Write(b)
 	})
-	// After the result is in, close the game for this player (like a game that ends by itself).
-	mux.HandleFunc("/api/online/closegame", func(w http.ResponseWriter, r *http.Request) {
-		if atomic.LoadInt32(&resultSent) == 1 && dolphinCmd != nil && dolphinCmd.Process != nil {
-			dolphinCmd.Process.Kill()
-			w.Write([]byte("ok"))
-			return
-		}
-		w.Write([]byte("no"))
-	})
 	mux.HandleFunc("/api/online/leaderboard", func(w http.ResponseWriter, r *http.Request) {
 		b, _, err := statsCall("GET", "/leaderboard", nil)
 		if err != nil {
