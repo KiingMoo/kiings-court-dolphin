@@ -144,10 +144,8 @@ func osa(script string, args ...string) string {
 		low := strings.ToLower(e)
 		if strings.Contains(low, "-1719") || strings.Contains(low, "-25211") || strings.Contains(low, "assistive") ||
 			strings.Contains(low, "not allowed") || strings.Contains(low, "-1743") {
-			if !permShown && !engineRequired() {
-				permShown = true
-				exec.Command("open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility").Start()
-			}
+			// Never jump the player out of the app into System Settings on our own; the UI shows the steps instead.
+			permShown = true
 			return "fail:needs-permission " + permMsg
 		}
 		if out == "" {
