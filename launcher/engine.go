@@ -239,6 +239,7 @@ func engineStart(kv ...string) (*exec.Cmd, error) {
 	watchDolphin(cmd)
 	go engineGoFallback(cmd.Process.Pid)
 	go holdUIFront()
+	go matchGuard()
 	return cmd, nil
 }
 

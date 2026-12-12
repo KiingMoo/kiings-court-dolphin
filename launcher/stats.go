@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"sync/atomic"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -113,4 +114,40 @@ func registerStats(mux *http.ServeMux) {
 		w.Header().Set("content-type", "application/json")
 		w.Write(b)
 	})
+}
+
+// matchGuard enforces "no quitting": once a game is really being played, closing the game (Escape, Quit,
+// closing the window) before the final score counts as a forfeit, so the quitter takes the loss and the
+// other player the win. It only counts when the live score was still running moments before the game closed.
+func matchGuard() {
+	played, final := false, false
+	var lastLive time.Time
+	for i := 0; i < 3*3600; i++ {
+		time.Sleep(time.Second)
+		n, s := engineNet(), engineScore()
+		if n.Phase == "starting" || n.Phase == "playing" {
+			played = true
+		}
+		if n.Phase == "ended" || (s.OK && s.Final) {
+			final = true
+		}
+		if s.OK && !s.Final {
+			lastLive = time.Now()
+		}
+		if atomic.LoadInt32(&dolphinUp) == 0 && played {
+			roleMu.Lock()
+			role, room := matchRole, matchRoom
+			roleMu.Unlock()
+			if !final && role != "" && room != "" && time.Since(lastLive) < 10*time.Second {
+				b, _, err := statsCall("POST", "/report", map[string]any{"match": room, "player": playerID(), "role": role, "left": true})
+				logf("stats: game closed before the final score, reported as a forfeit: %s %v", string(b), err)
+			} else {
+				logf("stats: game closed (final=%v role=%q), no forfeit", final, role)
+			}
+			return
+		}
+		if atomic.LoadInt32(&engineLive) == 0 && !played {
+			return
+		}
+	}
 }
