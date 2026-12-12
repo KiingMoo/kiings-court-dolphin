@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -27,7 +28,7 @@ var uiFS embed.FS
 //go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json assets/moves_catalog.json assets/cpumax.txt assets/skintone.bin assets/xateams_logos.bin assets/xaports_faces.bin assets/xaports_stock.bin assets/sfx_hud.bin assets/sfx_cour.bin assets/texpack
 var assetFS embed.FS
 
-var version = "GC 1.0 TEST 69"
+var version = "GC 1.0 TEST 70"
 var logger *log.Logger
 
 var (
@@ -119,6 +120,32 @@ func main() {
 		go writeSetupCheck()
 	}
 	mux.HandleFunc("/api/launcher/status", func(w http.ResponseWriter, r *http.Request) { jsonOut(w, lnch.snapshot()) })
+	// Check for update now (button in the app) and install it on request.
+	mux.HandleFunc("/api/launcher/check", func(w http.ResponseWriter, r *http.Request) { checkLauncher(); jsonOut(w, lnch.snapshot()) })
+	mux.HandleFunc("/api/launcher/update", func(w http.ResponseWriter, r *http.Request) {
+		checkLauncher()
+		s := lnch.snapshot()
+		if !s.Available {
+			jsonOut(w, map[string]any{"ok": false, "note": "You are on the latest build."})
+			return
+		}
+		if engineActive() {
+			jsonOut(w, map[string]any{"ok": false, "note": "Finish or close your game first, then update."})
+			return
+		}
+		go func() {
+			time.Sleep(600 * time.Millisecond)
+			p, err := fetchNewApp(s.URL, s.SHA)
+			if err != nil {
+				logf("launcher: manual update download failed: %v", err)
+				return
+			}
+			if err := swapAppAndRestart(p); err != nil {
+				logf("launcher: manual update install failed: %v", err)
+			}
+		}()
+		jsonOut(w, map[string]any{"ok": true, "note": "Updating to build " + strconv.Itoa(s.Latest) + ". The app will restart by itself."})
+	})
 	mux.HandleFunc("/api/info", func(w http.ResponseWriter, r *http.Request) {
 		tb, termsErr := os.ReadFile(filepath.Join(dataDir(), "terms_ok"))
 		jsonOut(w, map[string]any{"version": version, "os": runtime.GOOS, "play": playMode, "terms": termsErr == nil && string(tb) == termsVersion})
