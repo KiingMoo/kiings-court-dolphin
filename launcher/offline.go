@@ -106,7 +106,34 @@ func ballPatches(key string) ([]ballPatch, error) {
 }
 
 // applyPicks writes the saved picks into the player's Kiing's Court copy of the game.
-func applyPicks(game string) (rerr error) {
+func applyPicks(game string) error { return applyPicksWith(game, loadPicks()) }
+
+// canonicalPicks is the one standard look every player uses in online games (stock ball, courts, shoes, music, sounds
+// and the first outfit colorway of each Street Legend). Every player's game copy must hold exactly the same data
+// or the match desyncs at frame 0; a player's own picks come back the next time they play offline.
+func canonicalPicks() offlinePicks {
+	pk := offlinePicks{Ball: "orange", Legends: map[string]int{}}
+	if pack, err := loadOutfits(); err == nil {
+		for k := range pack {
+			if strings.HasSuffix(k, ":0") {
+				pk.Legends[strings.TrimSuffix(k, ":0")] = 0
+			}
+		}
+	}
+	return pk
+}
+
+// applyOnlinePicks puts the standard look into the player's game copy before an online game.
+func applyOnlinePicks(game string) {
+	if game == "" {
+		return
+	}
+	if err := applyPicksWith(game, canonicalPicks()); err != nil {
+		logf("online picks: %v", err)
+	}
+}
+
+func applyPicksWith(game string, pk offlinePicks) (rerr error) {
 	offMu.Lock()
 	defer offMu.Unlock()
 	defer func() {
@@ -118,7 +145,6 @@ func applyPicks(game string) (rerr error) {
 	if game == "" {
 		return errors.New("no game copy yet")
 	}
-	pk := loadPicks()
 	ps, err := ballPatches(pk.Ball)
 	if err != nil {
 		logf("picks: %v", err)

@@ -85,6 +85,9 @@ func autoJoin(room string) {
 		dolphinCmd.Process.Kill()
 	}
 	killOldDolphins()
+	if l := loadLast(); l != nil {
+		applyOnlinePicks(l.Patched) // same standard game data as the host, so the match cannot desync at frame 0
+	}
 	if engineRequired() {
 		jst.set("Getting the game engine ready...", false, false, "")
 		if !engineWait(10 * time.Minute) {
