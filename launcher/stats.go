@@ -22,7 +22,7 @@ var (
 	matchRoom string
 )
 
-// setRole: the host is always Home and the player who joins is Away.
+// setRole: by default the host sits on the left (Away) and the player who joins on the right (Home). The result screen lets each player correct it.
 func setRole(role, room string) {
 	roleMu.Lock()
 	matchRole, matchRoom = role, room

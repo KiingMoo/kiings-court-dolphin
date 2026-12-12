@@ -200,7 +200,7 @@ func autoJoinEngine(room string, mine int32, live func() bool) {
 			jst.set("", true, false, "Could not start the game engine: "+err.Error())
 			return
 		}
-		setRole("away", room) // the joiner is Away; without this no result could ever be recorded for the joiner
+		setRole("home", room) // the joiner usually sits on the right (Home); the result screen lets the player correct it
 		go joinWatchdog(room, live, cmd)
 		jst.set("Connecting to your opponent... (match code "+code+")", true, true, "")
 		go uploadLog("join(engine) started")
@@ -250,7 +250,7 @@ func joinWatchdog(room string, live func() bool, cmd *exec.Cmd) {
 			return
 		}
 		cmd = c
-		setRole("away", room)
+		setRole("home", room)
 		jst.set("Connecting to your opponent... (match code "+code+")", true, true, "")
 	}
 }

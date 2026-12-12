@@ -136,7 +136,7 @@ func registerOnline(mux *http.ServeMux) {
 		}
 		ok, why := joinNetplay(dolphinCmd.Process.Pid, strings.ToLower(code), onlineServer, room)
 		if ok {
-			setRole("away", room)
+			setRole("home", room)
 			w.Write([]byte("ok"))
 		} else {
 			if len(why) > 300 {
@@ -159,7 +159,7 @@ func registerOnline(mux *http.ServeMux) {
 		}
 		out["code"], out["players"] = code, players
 		if room := r.URL.Query().Get("room"); code != "" && roomRe.MatchString(room) {
-			setRole("home", room)
+			setRole("away", room)
 			out["posted"] = publishRoom(room, code)
 			if engineActive() {
 				go publishLAN(room)

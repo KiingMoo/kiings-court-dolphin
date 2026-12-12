@@ -634,14 +634,82 @@ func holdUIFront() {
 	for _, h := range ourWindows() {
 		pSetWindowPos.Call(h, notopmost, 0, 0, 0, 0, flags)
 	}
-	if atomic.LoadInt32(&engineLive) == 1 { // released into the game: the game takes the screen
-		if pid := enginePid(); pid != 0 {
-			for _, h := range engineWindows(pid) {
-				pSetWindowPos.Call(h, top, 0, 0, 0, 0, flags)
-			}
-		}
+	if atomic.LoadInt32(&engineLive) == 1 { // released into the game: only the game takes the screen
 		for _, h := range ourWindows() {
 			pSetWindowPos.Call(h, bottom, 0, 0, 0, 0, flags)
 		}
+		keepGameFront(enginePid)
+	}
+}
+
+type winInfo struct {
+	h     uintptr
+	area  int
+	title string
+}
+
+// engineWindowInfo lists the engine's visible windows with their size and title.
+func engineWindowInfo(pid uint32) []winInfo {
+	rectProc := u32.NewProc("GetWindowRect")
+	var out []winInfo
+	for _, h := range engineWindows(pid) {
+		var r struct{ l, t, r, b int32 }
+		rectProc.Call(h, uintptr(unsafe.Pointer(&r)))
+		buf := make([]uint16, 256)
+		n, _, _ := pGetWindowTextW.Call(h, uintptr(unsafe.Pointer(&buf[0])), 255)
+		out = append(out, winInfo{h, int(r.r-r.l) * int(r.b-r.t), syscall.UTF16ToString(buf[:n])})
+	}
+	return out
+}
+
+// keepGameFront runs while the match is on. Only the game window comes to the front. Dolphin's own windows (NetPlay,
+// main window) stay hidden behind it, and if one of them grabs focus, the game takes it straight back. Small
+// pop-ups (error boxes) are left alone so they can still be read and closed.
+func keepGameFront(enginePid func() uint32) {
+	const top, bottom = uintptr(0), uintptr(1)
+	const flags = 0x0001 | 0x0002 | 0x0010
+	showWin := u32.NewProc("ShowWindow")
+	fgProc := u32.NewProc("GetForegroundWindow")
+	setFg := u32.NewProc("SetForegroundWindow")
+	first := true
+	for i := 0; i < 7200 && atomic.LoadInt32(&engineLive) == 1; i++ {
+		pid := enginePid()
+		if pid == 0 {
+			return
+		}
+		wins := engineWindowInfo(pid)
+		var game winInfo
+		for _, w := range wins {
+			if w.area > game.area {
+				game = w
+			}
+		}
+		if game.h != 0 {
+			for _, w := range wins {
+				if w.h == game.h {
+					continue
+				}
+				if strings.Contains(w.title, "NetPlay") {
+					showWin.Call(w.h, 0) // hide the NetPlay window
+				} else if w.area*2 >= game.area {
+					pSetWindowPos.Call(w.h, bottom, 0, 0, 0, 0, flags) // another big Dolphin window: behind the game
+				}
+			}
+			fg, _, _ := fgProc.Call()
+			var fgPid uint32
+			pGetWindowPid.Call(fg, uintptr(unsafe.Pointer(&fgPid)))
+			stray := fgPid == pid && fg != game.h
+			for _, w := range wins {
+				if w.h == fg && w.area*2 < game.area && !strings.Contains(w.title, "NetPlay") {
+					stray = false // a small pop-up the player is reading
+				}
+			}
+			if first || stray {
+				pSetWindowPos.Call(game.h, top, 0, 0, 0, 0, flags)
+				setFg.Call(game.h)
+				first = false
+			}
+		}
+		time.Sleep(500 * time.Millisecond)
 	}
 }
