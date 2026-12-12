@@ -527,3 +527,5 @@ func uiPermission() (bool, string) { return true, "" }
 func selfTest() string { return "" }
 
 func fastGameCandidates() []string { return nil }
+
+func holdUIFront() {}

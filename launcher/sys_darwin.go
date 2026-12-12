@@ -44,12 +44,28 @@ func allowFirewall(exe string) (bool, string)                { return true, "" }
 
 // openUI shows the app in its own window using Chrome, Edge or Brave when one is installed, and in
 // the default browser otherwise.
+var uiApp string
+
+// holdUIFront keeps the match screen on top while the game engine starts up, so Dolphin's own windows
+// stay behind it until the game itself begins. It needs no Mac permission (it just activates our window).
+func holdUIFront() {
+	if uiApp == "" {
+		return
+	}
+	deadline := time.Now().Add(4 * time.Minute)
+	for time.Now().Before(deadline) && engineHolding() {
+		exec.Command("open", "-a", uiApp).Run()
+		time.Sleep(1200 * time.Millisecond)
+	}
+}
+
 func openUI(url string) {
 	prof := filepath.Join(dataDir(), "browserprofile")
 	for _, app := range []string{"Google Chrome", "Microsoft Edge", "Brave Browser"} {
 		if _, err := os.Stat("/Applications/" + app + ".app"); err == nil {
 			if exec.Command("open", "-na", app, "--args", "--app="+url, "--window-size=1240,860",
 				"--user-data-dir="+prof, "--no-first-run").Start() == nil {
+				uiApp = app
 				return
 			}
 		}

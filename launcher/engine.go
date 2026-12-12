@@ -238,7 +238,17 @@ func engineStart(kv ...string) (*exec.Cmd, error) {
 	atomic.StoreInt32(&engineLive, 1)
 	watchDolphin(cmd)
 	go engineGoFallback(cmd.Process.Pid)
+	go holdUIFront()
 	return cmd, nil
+}
+
+// engineHolding is true while the engine is running and still waiting for the go-ahead to start the game.
+func engineHolding() bool {
+	if atomic.LoadInt32(&engineLive) != 1 {
+		return false
+	}
+	_, err := os.Stat(engineStatusFile() + ".go")
+	return err != nil
 }
 
 // engineGo gives the game the go-ahead to start (the match intro calls this when its countdown ends).
