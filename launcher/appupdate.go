@@ -167,6 +167,7 @@ func swapWindowsInPlace(self, newExe string) error {
 		os.Rename(old, self)
 		return err
 	}
+	os.Chmod(self, 0o755)
 	os.Remove(newExe)
 	cmd := exec.Command(self, os.Args[1:]...)
 	cmd.Env = append(os.Environ(), "KC_BOOTED=1")
