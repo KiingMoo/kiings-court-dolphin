@@ -58,6 +58,20 @@ func registerStats(mux *http.ServeMux) {
 		jsonOutAny(w, map[string]string{"role": matchRole, "room": matchRoom})
 	})
 	// ?winner=home|away. Both players report; the server only counts it when they agree.
+	// A player reports a problem (wrong winner, wrong score...). The admin sees it on the server's admin page.
+	mux.HandleFunc("/api/online/ticket", func(w http.ResponseWriter, r *http.Request) {
+		text := strings.TrimSpace(r.URL.Query().Get("text"))
+		if text == "" {
+			http.Error(w, "missing text", 400)
+			return
+		}
+		b, code, err := statsCall("POST", "/ticket", map[string]any{"match": matchRoom, "player": playerID(), "name": r.URL.Query().Get("name"), "text": text})
+		if err != nil || code != 200 {
+			http.Error(w, "could not send: "+string(b), 502)
+			return
+		}
+		w.Write([]byte("ok"))
+	})
 	mux.HandleFunc("/api/online/report", func(w http.ResponseWriter, r *http.Request) {
 		roleMu.Lock()
 		role, room := matchRole, matchRoom
