@@ -96,7 +96,7 @@ function start(r,me,opts){
  hide(true);opts=opts||{};
  const P=profilesOf(r),n=P.length;
  let mine=r.size===1?(+r.team||0):P.findIndex(p=>p.name===me);if(mine<0)mine=0;
- const myTeam=(r.size===1?mine:mine%2),L=P.filter(p=>p.idx%2===1),R=P.filter(p=>p.idx%2===0); /* Home is always on the RIGHT, Away on the LEFT */
+ const myTeam=(r.size===1?mine:(r.team!=null?(+r.team)%2:mine%2)),L=P.filter(p=>p.idx%2===1),R=P.filter(p=>p.idx%2===0); /* Home is always on the RIGHT, Away on the LEFT */
  const tagFor=p=>p.idx===mine?"YOU":(p.idx%2===myTeam?"TEAMMATE":"RIVAL");
  root=el("div");root.id="kcIntro";if(r.size===2)root.classList.add("q4");
  const world=el("div","in-world");world.append(el("div","in-sky"),el("div","in-mark","KIING'S COURT"),el("div","in-floor"),el("div","in-fade"),el("div","in-beam a"),el("div","in-beam b"));

@@ -27,6 +27,9 @@ var (
 
 // setRole: by default the host sits on the left (Away) and the player who joins on the right (Home). The result screen lets each player correct it.
 func setRole(role, room string) {
+	if tr := teamRole(); two() && tr != "" { // 2v2: the side follows the team, not host/joiner
+		role = tr
+	}
 	roleMu.Lock()
 	matchRole, matchRoom = role, room
 	roleMu.Unlock()
@@ -210,6 +213,11 @@ func registerStats(mux *http.ServeMux) {
 			n = 2
 		}
 		atomic.StoreInt32(&matchSize, n)
+		tr := ""
+		if q := r.URL.Query().Get("team"); n == 2 && (q == "home" || q == "away") {
+			tr = q
+		}
+		teamRoleV.Store(tr)
 		w.Write([]byte("ok"))
 	})
 	mux.HandleFunc("/api/online/isadmin", func(w http.ResponseWriter, r *http.Request) { // admin build: exe named *ADMIN*, or an admin.flag file beside it
@@ -249,6 +257,15 @@ var resultSent int32
 
 // matchSize is 1 for a 1v1 match and 2 for 2v2 (four players). The page sets it when a match is found.
 var matchSize int32 = 1
+
+var teamRoleV atomic.Value // "home" or "away" for this player's team in a 2v2 match
+
+func teamRole() string {
+	if v, ok := teamRoleV.Load().(string); ok {
+		return v
+	}
+	return ""
+}
 
 func two() bool { return atomic.LoadInt32(&matchSize) == 2 }
 
