@@ -1748,4 +1748,43 @@ if(!top.length)h+='<div style="padding:14px;opacity:.8">No ranked players yet. P
 top.forEach(function(p,i){h+='<div class="lbr"><b>'+(i+1)+'</b><span>'+esc(p.name)+'</span><span>'+p.w+'W '+p.l+'L</span><span>'+p.ratio+'</span><b>'+p.rep+'</b></div>'});
 c.innerHTML=h})};
 </script>
+<canvas id="kcStars" aria-hidden="true"></canvas>
+<style id="skin2">
+#kcStars{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
+body{background:radial-gradient(70% 60% at 78% 0%,rgba(255,122,26,.22),transparent 62%),radial-gradient(60% 60% at 0% 100%,rgba(58,160,255,.2),transparent 62%),#04060c!important}
+#app{position:relative;z-index:1}
+body.shell #app{grid-template-columns:250px 1fr}
+body.shell #nav{background:linear-gradient(180deg,rgba(14,20,36,.88),rgba(5,8,16,.94));border-right:1px solid rgba(255,255,255,.08);padding:22px 14px;backdrop-filter:blur(6px)}
+.nlogo b{font-size:24px!important;letter-spacing:.05em!important}.nlogo small{letter-spacing:.3em!important;font-size:9px!important;color:#7d8aa6}
+#nav button.ni{text-transform:uppercase;letter-spacing:.1em;font-size:12.5px!important;font-weight:800!important;padding:12px 14px!important;color:#9aa7c2}
+#nav button.ni svg{width:30px!important;height:30px!important;padding:6px;border-radius:9px;background:linear-gradient(145deg,#2b3a5e,#131b2f);box-shadow:inset 0 1px 0 #fff3,0 4px 8px #0007}
+#nav button.ni.on svg{background:linear-gradient(145deg,#ffb35c,#e8700a);color:#2a1300}
+#nav button.ni.on{background:linear-gradient(90deg,rgba(255,138,31,.3),transparent)!important}
+/* Play hero */
+.pbtns{display:grid!important;grid-template-columns:1.5fr 1fr;gap:22px!important;perspective:1400px;margin-top:22px}
+.pbtn{border-radius:26px!important;min-height:210px;padding:30px!important;text-align:left!important;transition:transform .35s cubic-bezier(.22,.9,.24,1),box-shadow .35s!important;display:flex!important;flex-direction:column;justify-content:flex-end}
+.pbtn.hot{transform:rotateY(4deg);box-shadow:0 40px 70px #000a,inset 0 1px 0 #fff5,0 0 80px rgba(255,100,20,.3)!important;font-size:54px!important;font-family:var(--display,Impact),Impact,sans-serif;letter-spacing:.02em;text-shadow:0 5px 0 rgba(0,0,0,.35)}
+.pbtn:not(.hot){background:linear-gradient(160deg,#1c2a4d,#0a1020)!important;border:1px solid rgba(120,170,255,.28)!important;font-size:34px!important;font-family:var(--display,Impact),Impact,sans-serif;box-shadow:0 30px 50px #0009,inset 0 1px 0 #fff2}
+.pbtn:hover{transform:translateY(-6px) rotateY(0)!important}
+.pbtn small{font:600 14px Inter,system-ui,sans-serif!important;letter-spacing:0!important;text-shadow:none;opacity:.85;margin-top:8px}
+/* Online */
+.kcard{border-radius:26px!important;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.22,.9,.24,1),box-shadow .35s!important;box-shadow:0 34px 60px #000a,inset 0 1px 0 #fff4!important;position:relative;overflow:hidden}
+.kcard::after{content:"";position:absolute;left:0;right:0;top:0;height:44%;background:linear-gradient(180deg,rgba(255,255,255,.2),transparent);pointer-events:none}
+.kcard:hover{transform:translateY(-8px) rotateX(3deg)!important}
+.kcard h3{font-size:52px!important;text-shadow:0 5px 0 rgba(0,0,0,.35)}
+.olhead .plate{border-radius:999px!important}
+.lb{border-radius:22px!important;background:linear-gradient(160deg,rgba(28,42,77,.7),rgba(8,12,26,.85))!important;border:1px solid rgba(120,170,255,.22)!important}
+#lbBtn{display:none!important}
+body.shell #chip{border-radius:999px!important;height:auto!important;width:auto!important;min-width:0!important;padding:7px 18px 7px 8px!important;background:linear-gradient(180deg,#1b2540,#0d1325)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 10px 24px #0008}
+</style>
+<script id="skin2js">(function(){try{
+var nav=document.getElementById('nav');if(nav&&!document.getElementById('niLB')){var b=document.createElement('button');b.className='ni';b.id='niLB';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>Leaderboard';b.onclick=function(){if(window.kcLB)kcLB()};var sp=nav.querySelector('.nsp');nav.insertBefore(b,sp)}
+var c=document.getElementById('kcStars');if(!c)return;var g=c.getContext('2d'),W=0,H=0,S=[],T=[],D=Math.min(2,window.devicePixelRatio||1),rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rs(){W=c.width=innerWidth*D;H=c.height=innerHeight*D;S=[];var n=Math.round(innerWidth*innerHeight/6500);for(var i=0;i<n;i++){var l=Math.random();S.push({x:Math.random()*W,y:Math.random()*H,r:(.6+l*1.7)*D,v:(.01+l*.05)*D,a:.4+Math.random()*.6,p:Math.random()*6.3,w:Math.random()<.18?'255,190,120':(Math.random()<.4?'160,205,255':'255,255,255')})}}
+rs();addEventListener('resize',rs);var last=0,nextS=2500;
+function f(t){requestAnimationFrame(f);if(document.hidden)return;var dt=Math.min(50,t-last);last=t;g.clearRect(0,0,W,H);
+for(var i=0;i<S.length;i++){var s=S[i];if(!rm){s.y+=s.v*dt/16;s.x-=s.v*dt/40;if(s.y>H){s.y=-4;s.x=Math.random()*W}if(s.x<0)s.x=W}var tw=.65+.35*Math.sin(t/(500+s.r*300)+s.p);g.fillStyle='rgba('+s.w+','+(s.a*tw)+')';g.beginPath();g.arc(s.x,s.y,s.r,0,6.3);g.fill()}
+if(!rm){nextS-=dt;if(nextS<0){nextS=5000+Math.random()*7000;T.push({x:Math.random()*W*.8+W*.2,y:Math.random()*H*.4,l:0})}
+for(var j=T.length-1;j>=0;j--){var q=T[j];q.l+=dt;var k=q.l/900;if(k>1){T.splice(j,1);continue}var x=q.x-k*320*D,y=q.y+k*150*D,gr=g.createLinearGradient(x,y,x+90*D,y-42*D);gr.addColorStop(0,'rgba(255,255,255,'+(1-k)+')');gr.addColorStop(1,'rgba(255,255,255,0)');g.strokeStyle=gr;g.lineWidth=1.6*D;g.beginPath();g.moveTo(x,y);g.lineTo(x+90*D,y-42*D);g.stroke()}}}
+requestAnimationFrame(f)}catch(e){}})();</script>
 </body></html>
