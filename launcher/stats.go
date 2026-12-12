@@ -2,13 +2,14 @@ package main
 
 import (
 	"bytes"
-	"sync/atomic"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -72,6 +73,9 @@ func registerStats(mux *http.ServeMux) {
 			logf("stats: report: %v", err)
 			w.Write([]byte("no:could not reach the server"))
 			return
+		}
+		if strings.Contains(string(b), "waiting") {
+			settleLater(room, role, win, r.URL.Query().Get("name"))
 		}
 		w.Header().Set("content-type", "application/json")
 		w.Write(b)
@@ -173,6 +177,9 @@ func matchGuard() {
 				atomic.StoreInt32(&resultSent, 1)
 				b, _, err := statsCall("POST", "/report", map[string]string{"match": room, "player": playerID(), "role": role, "winner": win, "a": strconv.Itoa(s.A), "b": strconv.Itoa(s.B)})
 				logf("stats: auto-reported the final score %d-%d (winner %s): %s %v", s.A, s.B, win, string(b), err)
+				if strings.Contains(string(b), "waiting") {
+					settleLater(room, role, win, "")
+				}
 				go func() {
 					time.Sleep(10 * time.Second) // let the final menu show, then close like a game that ends by itself
 					if dolphinCmd != nil && dolphinCmd.Process != nil {
@@ -200,4 +207,13 @@ func matchGuard() {
 			return
 		}
 	}
+}
+
+// settleLater: if the other player never confirms, ask the server to count this player's own result after 100 s.
+func settleLater(room, role, win, name string) {
+	go func() {
+		time.Sleep(100 * time.Second)
+		b, _, err := statsCall("POST", "/report", map[string]any{"match": room, "player": playerID(), "name": name, "role": role, "winner": win, "final": true})
+		logf("stats: settle after waiting for the opponent: %s %v", string(b), err)
+	}()
 }
