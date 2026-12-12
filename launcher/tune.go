@@ -42,6 +42,8 @@ func tuneDolphin() {
 	setIni(dolphinIni(), "Interface", "UsePanicHandlers", "False")
 	setIni(dolphinIni(), "Interface", "OnScreenDisplayMessages", "False")
 	setIni(dolphinIni(), "Display", "Fullscreen", "True")
+	// Borderless fullscreen: looks the same, but other windows (Dolphin's controller settings, pairing pop-ups) can appear on top instead of hiding behind the game.
+	setIni(gfx, "Settings", "BorderlessFullscreen", "True")
 	setIni(gfx, "Settings", "DumpTextures", "False")
 	setIni(gfx, "Settings", "HiresTextures", "True")
 	setIni(gfx, "Settings", "CacheHiresTextures", "True")
