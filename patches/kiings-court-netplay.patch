@@ -1,5 +1,5 @@
 diff --git a/Source/Core/DolphinQt/MainWindow.cpp b/Source/Core/DolphinQt/MainWindow.cpp
-index 688ae6f..499d3f1 100644
+index 688ae6f..f5cd0f2 100644
 --- a/Source/Core/DolphinQt/MainWindow.cpp
 +++ b/Source/Core/DolphinQt/MainWindow.cpp
 @@ -14,10 +14,17 @@
@@ -114,7 +114,7 @@ index 688ae6f..499d3f1 100644
    }
  }
  
-@@ -1755,6 +1840,127 @@ bool MainWindow::NetPlayHost(const UICommon::GameFile& game)
+@@ -1755,6 +1840,130 @@ bool MainWindow::NetPlayHost(const UICommon::GameFile& game)
    return NetPlayJoin();
  }
  
@@ -182,17 +182,20 @@ index 688ae6f..499d3f1 100644
 +      tries = 0;
 +    }
 +    const char* addr = std::getenv("KC_HOST_ADDR");
-+    if (addr != nullptr && *addr != 0)
++    // After 3 failed direct tries, fall back to the host code (the traversal route) when we have one.
++    const char* kc_code_fb = std::getenv("KC_HOST_CODE");
++    const bool kc_direct_ok = !(tries >= 3 && kc_code_fb != nullptr && *kc_code_fb != 0);
++    if (addr != nullptr && *addr != 0 && kc_direct_ok)
 +    {
 +      Config::SetBaseOrCurrent(Config::NETPLAY_TRAVERSAL_CHOICE, std::string("direct"));
 +      Config::SetBaseOrCurrent(Config::NETPLAY_ADDRESS, std::string(addr));
 +      Config::SetBaseOrCurrent(Config::NETPLAY_CONNECT_PORT, static_cast<u16>(2626));
 +      const bool ok = NetPlayJoin();
 +      kclog(ok ? "joined direct" : "join direct failed");
-+      if (!ok && ++tries < 6)
++      if (!ok && ++tries < 16)
 +      {
 +        status("retrying join");
-+        QTimer::singleShot(3000, this, &MainWindow::KcAutoNetPlay);
++        QTimer::singleShot(2500, this, &MainWindow::KcAutoNetPlay);
 +        return;
 +      }
 +      status(ok ? "joined-direct" : "error:could not join direct");
@@ -206,11 +209,11 @@ index 688ae6f..499d3f1 100644
 +    }
 +    Config::SetBaseOrCurrent(Config::NETPLAY_HOST_CODE, std::string(code));
 +    const bool ok = NetPlayJoin();
-+    kclog(ok ? "joined" : "join failed");
-+    if (!ok && ++tries < 6)
++    kclog(ok ? "joined" : "join failed (try " + std::to_string(tries + 1) + ")");
++    if (!ok && ++tries < 16)
 +    {
 +      status("retrying join");
-+      QTimer::singleShot(3000, this, &MainWindow::KcAutoNetPlay);
++      QTimer::singleShot(2500, this, &MainWindow::KcAutoNetPlay);
 +      return;
 +    }
 +    status(ok ? "joined" : "error:could not join");
@@ -255,7 +258,7 @@ index 93490ea..4762e37 100644
    bool NetPlayHost(const UICommon::GameFile& game);
    void NetPlayQuit();
 diff --git a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
-index c4ebae4..4336443 100644
+index c4ebae4..4c5eb98 100644
 --- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
 +++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
 @@ -21,8 +21,15 @@
@@ -483,3 +486,36 @@ index c4ebae4..4336443 100644
    DisplayMessage(tr("Started game"), "green");
  
    g_netplay_chat_ui =
+@@ -970,8 +1114,23 @@ void NetPlayDialog::OnConnectionLost()
+   DisplayMessage(tr("Lost connection to NetPlay server..."), "red");
+ }
+ 
++// Kiing's Court: a failed join must never pop a blocking box over the player's screen; write it to the event log instead.
++static bool KcQuietError(const std::string& what)
++{
++  if (std::getenv("KC_NETPLAY") == nullptr)
++    return false;
++  if (const char* st = std::getenv("KC_NETPLAY_STATUS"))
++  {
++    std::ofstream lf(std::string(st) + ".log", std::ios::app);
++    lf << std::time(nullptr) << " dialog " << what << "\n";
++  }
++  return true;
++}
++
+ void NetPlayDialog::OnConnectionError(const std::string& message)
+ {
++  if (KcQuietError("connection error: " + message))
++    return;
+   QueueOnObject(this, [this, message] {
+     ModalMessageBox::critical(this, tr("Error"),
+                               tr("Failed to connect to server: %1").arg(tr(message.c_str())));
+@@ -980,6 +1139,8 @@ void NetPlayDialog::OnConnectionError(const std::string& message)
+ 
+ void NetPlayDialog::OnTraversalError(Common::TraversalClient::FailureReason error)
+ {
++  if (KcQuietError("traversal error " + std::to_string(static_cast<int>(error))))
++    return;
+   QueueOnObject(this, [this, error] {
+     switch (error)
+     {

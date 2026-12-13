@@ -216,6 +216,9 @@ func downloadEngine() error {
 
 // engineStart starts the engine Dolphin with the given KC_* settings and returns the command.
 func engineStart(kv ...string) (*exec.Cmd, error) {
+	if !engineActive() {
+		killOldDolphins() // a leftover Dolphin from an earlier try holds NetPlay's port and a stale window
+	}
 	tuneDolphin()
 	os.Remove(engineStatusFile())
 	for _, ext := range []string{".net", ".phase", ".go", ".log"} {
@@ -242,6 +245,15 @@ func engineStart(kv ...string) (*exec.Cmd, error) {
 	go engineGoFallback(cmd.Process.Pid)
 	go holdUIFront()
 	go matchGuard()
+	// when the engine ends, send the match log home so a mid-match drop can be read afterwards
+	go func(pid int) {
+		for atomic.LoadInt32(&engineLive) == 1 {
+			time.Sleep(2 * time.Second)
+		}
+		if _, err := os.Stat(engineStatusFile() + ".go"); err == nil {
+			uploadLog("engine ended after start")
+		}
+	}(cmd.Process.Pid)
 	return cmd, nil
 }
 

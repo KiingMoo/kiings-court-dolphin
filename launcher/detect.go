@@ -5,6 +5,7 @@ package main
 import (
 	"io"
 	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -433,12 +434,37 @@ func detect(isoHint, dolphinHint string) Found {
 // or an earlier run of this app. A leftover copy keeps a stale, unreadable NetPlay window that makes the
 // automation think a session is already open. Other Dolphins (the player's own) are never touched.
 func killOldDolphins() {
-	exe := privateDolphin()
+	killDolphinAt(privateDolphin())
+	// the engine copy too, but never one this launcher is currently running a match in
+	if !engineActive() {
+		killDolphinAt(enginePath())
+	}
+	waitNetplayPortFree()
+	time.Sleep(1500 * time.Millisecond)
+}
+
+// waitNetplayPortFree waits up to 6 s for NetPlay's fixed port (2626) to be free, so a leftover Dolphin cannot make the host's listen fail.
+func waitNetplayPortFree() {
+	for i := 0; i < 12; i++ {
+		pc, err := net.ListenPacket("udp", ":2626")
+		if err == nil {
+			pc.Close()
+			return
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	logf("netplay port 2626 still busy after waiting")
+}
+
+// killDolphinAt stops every running Dolphin that was started from exactly this file. Other Dolphins (the player's own) are never touched.
+func killDolphinAt(exe string) {
+	if exe == "" {
+		return
+	}
 	if runtime.GOOS == "windows" {
 		ps := "Get-Process Dolphin -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '" + strings.ReplaceAll(exe, "'", "''") + "' } | Stop-Process -Force"
 		hidden("powershell", "-NoProfile", "-Command", ps).Run()
 	} else {
 		exec.Command("pkill", "-f", exe).Run()
 	}
-	time.Sleep(1500 * time.Millisecond)
 }
