@@ -9,8 +9,14 @@ import (
 
 // Move Studio: the default dunk and trick for each button combo. The game keeps them as two small lists of move
 // ids (11 slots each, slot 0 = all four turbos, 1-4 = three turbos, 5-10 = two turbos). Defaults are Javon's PS2 picks.
-var defDunks = []int{51, 35, 36, 38, 33, 24, 11, 22, 19, 10, 25}
+// The last dunk slot (RB+RT) is Jam City, a bigger dunk than that slot normally holds.
+var defDunks = []int{51, bonafideDunk, 36, 38, 33, 24, 11, 22, 19, 10, jamCity}
 var defTricks = []int{89, 77, 76, 88, 87, 54, 56, 63, 59, 58, 65}
+
+const jamCity = 28
+
+// bonafideDunk is Bonafide's own signature dunk (the game's move named after him), on LB+LT+RB.
+const bonafideDunk = 39
 
 const dunkTable, trickTable = 0x042A5A7C, 0x042A5A94
 
@@ -93,12 +99,6 @@ func applyMovesToIni(s string, pk offlinePicks) string {
 		}
 	}
 	s = strings.Join(lines, "\n")
-	if pk.CpuMax {
-		if b, err := assetFS.ReadFile("assets/cpumax.txt"); err == nil {
-			s = strings.Replace(s, "[Gecko_Enabled]", "$Kiing's Court GC - CPU max (experimental)\n"+strings.TrimSpace(string(b))+"\n[Gecko_Enabled]", 1)
-			s = strings.TrimRight(s, "\r\n") + "\n$Kiing's Court GC - CPU max (experimental)\n"
-		}
-	}
 	return s
 }
 
@@ -128,14 +128,4 @@ func movesHandler(w http.ResponseWriter, r *http.Request) {
 		"tricks":  validMoves(p.Tricks, defTricks, 2),
 		"defD":    defDunks, "defT": defTricks,
 	})
-}
-
-// cpuMaxHandler: opt-in experimental CPU boost. Raises the Hard and Legend columns of the game's per-difficulty AI tables to the top value.
-func cpuMaxHandler(w http.ResponseWriter, r *http.Request) {
-	p := loadPicks()
-	if r.Method == "POST" {
-		p.CpuMax = r.URL.Query().Get("on") == "1"
-		savePicks(p)
-	}
-	jsonOut(w, map[string]any{"on": p.CpuMax})
 }

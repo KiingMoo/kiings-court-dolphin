@@ -41,7 +41,7 @@ func TestOnlinePicksMakeIdentical(t *testing.T) {
 			t.Fatal(err)
 		}
 		// personal picks: a different ball, every legend on its non-standard look, sfx off, cpu max, faces on
-		pk := offlinePicks{Ball: k, Legends: map[string]int{}, SfxOff: true, CpuMax: true, FacesOn: true}
+		pk := offlinePicks{Ball: k, Legends: map[string]int{}, SfxOff: true, FacesOn: true}
 		for key := range leg {
 			pk.Legends[key] = 1
 		}

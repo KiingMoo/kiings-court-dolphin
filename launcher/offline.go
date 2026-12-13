@@ -34,9 +34,20 @@ type offlinePicks struct {
 	FacesOn bool                 `json:"facesOn"`
 	SfxOff  bool                 `json:"sfxOff"`
 	Music   string               `json:"music"`
-	CpuMax  bool                 `json:"cpuMax"`
 	Dunks   []int                `json:"dunks"`
 	Tricks  []int                `json:"tricks"`
+	// WhiteBall records that this save has already been moved to the white ball.
+	WhiteBall bool `json:"whiteBall"`
+	// MidnightMoss records that this save has already been moved to the Midnight Mosswood.
+	MidnightMoss bool `json:"midnightMoss"`
+	// JamCityDunk records that saved moves have already been given Jam City on RB+RT.
+	JamCityDunk bool `json:"jamCityDunk"`
+	// HoneyDipDunk records the same for Honey Dip on LB+LT+RB.
+	HoneyDipDunk bool `json:"honeyDipDunk"`
+	// BonafideDunk: the plain Honey Dip on LB+LT+RB was replaced by Bonafide's signature dunk.
+	BonafideDunk bool `json:"bonafideDunk"`
+	// Sky is "" or "morning" (starry), "mixed" or "original".
+	Sky string `json:"sky"`
 }
 
 //go:embed assets/ballprev
@@ -44,15 +55,57 @@ var ballPrevFS embed.FS
 
 var offMu sync.Mutex
 
+// lockDefaults keeps real player faces and unlock everything switched on for every install, whatever
+// an older save or a share code says. Set it to false to give players their switches back.
+const lockDefaults = true
+
+// defaultBall is the ball a fresh install starts with, and the one everyone plays online.
+const defaultBall = "white"
+
+// midnightCourt is Mosswood's standard look: the "Midnight Blue" swatch of the court painter.
+var midnightCourt = courtPick{F: "#0d1b3d", L: "#e8eefc"}
+
 func picksFile() string { return filepath.Join(dataDir(), "offline.json") }
 
 func loadPicks() offlinePicks {
-	p := offlinePicks{Ball: "orange"}
+	p := offlinePicks{Ball: defaultBall}
 	if b, err := os.ReadFile(picksFile()); err == nil {
 		json.Unmarshal(b, &p)
 	}
-	if p.Ball == "" {
-		p.Ball = "orange"
+	// Mosswood is Midnight from this version on, with the same move-once rule as the ball below.
+	if !p.MidnightMoss {
+		if p.Courts == nil {
+			p.Courts = map[string]courtPick{}
+		}
+		p.Courts["mosswd"] = midnightCourt
+		p.MidnightMoss = true
+	}
+	// Jam City sits on RB+RT from this version on, again moved once.
+	if !p.JamCityDunk {
+		if len(p.Dunks) == len(defDunks) {
+			p.Dunks[len(p.Dunks)-1] = jamCity
+		}
+		p.JamCityDunk = true
+	}
+	if !p.HoneyDipDunk {
+		if len(p.Dunks) == len(defDunks) {
+			p.Dunks[1] = defDunks[1]
+		}
+		p.HoneyDipDunk = true
+	}
+	if !p.BonafideDunk {
+		if len(p.Dunks) == len(defDunks) && p.Dunks[1] == 29 {
+			p.Dunks[1] = bonafideDunk
+		}
+		p.BonafideDunk = true
+	}
+	// The ball is white from this version on. Saves made before that move to it once; a later pick is kept.
+	if p.Ball == "" || !p.WhiteBall {
+		p.Ball = defaultBall
+		p.WhiteBall = true
+	}
+	if lockDefaults {
+		p.FacesOn = true
 	}
 	return p
 }
@@ -112,7 +165,7 @@ func applyPicks(game string) error { return applyPicksWith(game, loadPicks()) }
 // and the first outfit colorway of each Street Legend). Every player's game copy must hold exactly the same data
 // or the match desyncs at frame 0; a player's own picks come back the next time they play offline.
 func canonicalPicks() offlinePicks {
-	pk := offlinePicks{Ball: "orange", Legends: map[string]int{}}
+	pk := offlinePicks{Ball: defaultBall, Courts: map[string]courtPick{"mosswd": midnightCourt}, Legends: map[string]int{}, FacesOn: lockDefaults} // bundled faces: the same file for everyone
 	if pack, err := loadOutfits(); err == nil {
 		for k := range pack {
 			if strings.HasSuffix(k, ":0") {
@@ -180,6 +233,9 @@ func applyPicksWith(game string, pk offlinePicks) (rerr error) {
 	if err := applyCourts(f, fst, pk); err != nil {
 		logf("courts: %v", err)
 	}
+	if err := applySky(f, fst, pk.Sky); err != nil {
+		logf("sky: %v", err)
+	}
 	if err := applyShoes(f, fst, pk); err != nil {
 		logf("shoes: %v", err)
 	}
@@ -191,8 +247,18 @@ func applyPicksWith(game string, pk offlinePicks) (rerr error) {
 	} else {
 		atomic.StoreInt32(&facesOn, 0)
 	}
+	if err := applyJerseyFix(f, fst); err != nil {
+		logf("jerseys: %v", err)
+	}
+	if err := applyHair(f, fst); err != nil {
+		logf("hair: %v", err)
+	}
+	if err := applyClothes(f, fst); err != nil {
+		logf("clothes: %v", err)
+	}
 	applyPortraits(f, fst)
 	applySkin(f, fst)
+	applyBanner(f, fst)
 	applyMusic(f, fst, pk.Music)
 	applySfx(f, fst, !pk.SfxOff)
 	if len(pk.Legends) > 0 {
@@ -313,7 +379,6 @@ func registerOffline(mux *http.ServeMux) {
 		json.NewEncoder(w).Encode(map[string]bool{"ok": true})
 	})
 	mux.HandleFunc("/api/offline/moves", movesHandler)
-	mux.HandleFunc("/api/offline/cpumax", cpuMaxHandler)
 	mux.HandleFunc("/api/offline/sfx", sfxHandler)
 	mux.HandleFunc("/api/offline/music", musicHandler)
 	mux.HandleFunc("/api/offline/music/get", musicGetHandler)
@@ -327,7 +392,7 @@ func registerOffline(mux *http.ServeMux) {
 			}
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]bool{"on": p.FacesOn})
+		json.NewEncoder(w).Encode(map[string]bool{"on": p.FacesOn || lockDefaults})
 	})
 	mux.HandleFunc("/api/offline/quality", func(w http.ResponseWriter, r *http.Request) {
 		p := loadPicks()
@@ -429,6 +494,26 @@ func registerOffline(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/offline/courts", func(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, map[string]any{"courts": courtDefs, "picks": loadPicks().Courts, "ready": gameCopy() != ""})
+	})
+	mux.HandleFunc("/api/offline/sky", func(w http.ResponseWriter, r *http.Request) {
+		p := loadPicks()
+		if m := r.URL.Query().Get("m"); m == "morning" || m == "mixed" || m == "original" {
+			p.Sky = m
+			if err := savePicks(p); err != nil {
+				jsonOut(w, map[string]any{"error": err.Error()})
+				return
+			}
+			if g := gameCopy(); g != "" {
+				if err := applyPicks(g); err != nil {
+					jsonOut(w, map[string]any{"error": err.Error()})
+					return
+				}
+			}
+		}
+		if p.Sky == "" {
+			p.Sky = "morning"
+		}
+		jsonOut(w, map[string]any{"sky": p.Sky})
 	})
 	mux.HandleFunc("/api/offline/court", func(w http.ResponseWriter, r *http.Request) {
 		key, fc, lc := r.URL.Query().Get("key"), r.URL.Query().Get("f"), r.URL.Query().Get("l")

@@ -28,6 +28,9 @@ func playGame(mode, unlock string) (bool, string, error) {
 		l.Grind = unlock == "0"
 		saveLast(*l)
 	}
+	if lockDefaults {
+		l.Grind = false
+	}
 	// Online games always start with everything unlocked, whatever the player chose for offline play: every player must
 	// have the exact same roster and game state or the match desyncs (locked players show as yellow triangles).
 	unlockAll := !l.Grind

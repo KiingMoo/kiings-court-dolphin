@@ -162,6 +162,9 @@ func installedExe() string {
 	return filepath.Join(appRoot(), "app", "KiingsCourtGC")
 }
 
+// testStamp is set only in test builds: go build -ldflags "-X main.testStamp=..."
+var testStamp string
+
 func buildFile() string { return filepath.Join(appRoot(), "launcher_build.txt") }
 
 func installedBuild() int {
@@ -206,7 +209,9 @@ func launcherBoot() bool {
 		go removeOldCopies(dst)
 		return false
 	}
-	if installedBuild() < appBuild {
+	// A test build has the same number as the release it was built from, so it always installs itself.
+	// Without this it only opened the released copy and none of its changes ran.
+	if installedBuild() < appBuild || testStamp != "" {
 		if err := installSelf(self, dst); err != nil {
 			logf("launcher: could not install itself (%v), running from where it is", err)
 			return false

@@ -88,6 +88,7 @@ func applyMusic(f *os.File, fst map[string]isoFile, choice string) {
 	if strings.ContainsAny(choice, "/\\.") || (packNeedsConsent(choice) && !mixConsent()) {
 		return
 	}
+	renameSongs(f, fst, choice == "2026-mix")
 	stockDir := filepath.Join(appRoot(), "local", "music_stock")
 	if choice == "" || choice == "original" { // put the game's own songs back
 		ents, _ := os.ReadDir(stockDir)

@@ -25,7 +25,7 @@ import (
 //go:embed ui/index.html ui/intro.css ui/intro.js ui/fonts ui/three.min.js ui/store3d.js ui/ball3d.js ui/court3d.js ui/shoe3d.js ui/ps5.png ui/store/model ui/store/courts
 var uiFS embed.FS
 
-//go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json assets/moves_catalog.json assets/cpumax.txt assets/skintone.bin assets/xateams_logos.bin assets/xaports_faces.bin assets/xaports_stock.bin assets/sfx_hud.bin assets/sfx_cour.bin assets/texpack
+//go:embed assets/patchnotes.md assets/GNZE69.ini assets/GCPadNew_DualSense.ini assets/courts.kcp assets/jersfix.bin assets/hair.bin assets/clothes_1.bin assets/clothes_2.bin assets/courtfloors.bin assets/sky.bin assets/balls100.kcb assets/balls100.json assets/outfits.kcc assets/legends.json assets/moves_catalog.json assets/skintone.bin assets/skintone_extra.bin assets/loadscreen.bin assets/hud.bin assets/xateams_logos.bin assets/xaports_faces.bin assets/xaports_stock.bin assets/sfx_hud.bin assets/sfx_cour.bin assets/texpack assets/texpack_xbox
 var assetFS embed.FS
 
 var version = "GC 1.0 TEST 75"
@@ -198,7 +198,7 @@ func main() {
 	})
 	mux.HandleFunc("/api/unlock", func(w http.ResponseWriter, r *http.Request) {
 		l := loadLast()
-		jsonOut(w, map[string]any{"unlock": l == nil || !l.Grind})
+		jsonOut(w, map[string]any{"unlock": lockDefaults || l == nil || !l.Grind})
 	})
 	mux.HandleFunc("/api/openurl", func(w http.ResponseWriter, r *http.Request) {
 		if u := r.URL.Query().Get("u"); strings.HasPrefix(u, "https://") {

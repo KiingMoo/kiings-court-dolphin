@@ -42,3 +42,29 @@ func TestBundledLogos(t *testing.T) {
 		t.Fatal("bundled logos missing or wrong")
 	}
 }
+
+// Every bundled portrait must keep the game's palette header. Without it the game draws a yellow triangle.
+func TestPortraitPaletteHeaders(t *testing.T) {
+	a, _ := assetFS.ReadFile("assets/xaports_stock.bin")
+	b, _ := assetFS.ReadFile("assets/xaports_faces.bin")
+	p := 6
+	for i := 0; i < int(a[4])<<8|int(a[5]); i++ {
+		o := int(a[p])<<16 | int(a[p+1])<<8 | int(a[p+2])
+		p += 6
+		for a[p] != 0 {
+			p++
+		}
+		p++
+		if !bytes.Equal(a[o+0x4040:o+0x4060], b[o+0x4040:o+0x4060]) {
+			t.Fatalf("portrait %d has a broken palette header", i)
+		}
+	}
+}
+
+// The default ball has to be in the ball pack, or a fresh install cannot build its game copy.
+func TestDefaultBallInPack(t *testing.T) {
+	ps, err := ballPatches(defaultBall)
+	if err != nil || len(ps) == 0 {
+		t.Fatalf("default ball %q: %v", defaultBall, err)
+	}
+}

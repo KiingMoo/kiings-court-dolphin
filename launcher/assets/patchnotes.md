@@ -2,6 +2,32 @@
 
 ## GameCube edition (Kiing's Court GC)
 
+### Next build (not released yet)
+- Shot moves on your buttons: LT+RT Chainlink, LB+RB Rainbow, RB+RT Rainbow, LB+LT Whitewater.
+- RB+RT dunk is now Jam City.
+- Court floors now use the PS2 mod art: wood planks and clean lines (Philly: black asphalt with silver lines). Mosswood stays Midnight.
+- Rucker Park: yellow lines with black edges on the purple floor.
+- John Wall has a new head.
+- New skies from the PS2 mod: a starry pre-dawn sky with the Milky Way. Pick Starry morning, Mixed or Original on the Courts tab.
+- Move Studio shows the buttons for every dunk, trick and shot.
+- All-white basketball, on by default and online.
+- Mosswood Park is Midnight Blue by default.
+- '96 Michael Jordan takes the Heat roster spot that wore Caron Butler's face, with his Old School stats.
+- John Wall: Dunks and Power now show four boxes.
+- Ray Allen is one skin tone lighter. Skin tones of 14 more players are matched to their photos.
+- Two cyberfaces that were not showing are back.
+- The first loading screen is now the Kiing Moo Edition screen.
+- PS2 HUD art: color-changing Gamebreaker bars and ice-blue frames.
+
+- **Yellow triangles fixed.** 111 player pictures were missing their color header.
+
+- Off the Heezy pays 500, then 250, 125 and so on. Goes back to 500 after 10 seconds without one (per team). It paid 3,000 before.
+- Turbo refills slower, like PS2: about 20 seconds from empty instead of 7.5.
+- **Tougher CPU, like PS2.** The top difficulty makes decisions at full strength, Medium now plays like the old top level and Easy like the old Medium.
+- **CPU Max removed.** It did not change the CPU. It raised trick combo points.
+- **Rating boxes.** The first box is the same dark red on every skill, and the second box is dark orange.
+- **On for everyone.** Real player faces (offline and online) and Unlock Everything start switched on for every install and are locked on for now.
+
 ### New in the GameCube launcher
 - **One app for everything.** Play Online, Play Offline, Rep & Stats and Patch Notes in one launcher that installs itself and updates itself.
 - **Online play.** Casual 1v1 and 2v2 plus Ranked, with a queue that pairs you with the nearest players.

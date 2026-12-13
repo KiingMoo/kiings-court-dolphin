@@ -20,7 +20,7 @@ func writeSetupCheck() {
 	var b strings.Builder
 	p := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
 	p("Kiing's Court setup check  %s", time.Now().Format("2006-01-02 15:04:05"))
-	p("launcher build %d (%s), %s/%s, running as %s", appBuild, version, runtime.GOOS, runtime.GOARCH, os.Args[0])
+	p("launcher build %d (%s) %s, %s/%s, running as %s", appBuild, version, testStamp, runtime.GOOS, runtime.GOARCH, os.Args[0])
 	p("installed build file: %d", installedBuild())
 	p("app folder: %s", appRoot())
 	_, derr := os.Stat(privateDolphin())
@@ -51,11 +51,10 @@ func writeSetupCheck() {
 		p("Dolphin profile 'Kiings Court': MISSING")
 	}
 	tex := filepath.Join(dolphinHome(), "User", "Load", "Textures", "GNZE69")
-	ents, _ := assetFS.ReadDir("assets/texpack")
+	ents := texturePack()
 	okc := 0
-	for _, e := range ents {
-		want, _ := assetFS.ReadFile("assets/texpack/" + e.Name())
-		if got, err := os.ReadFile(filepath.Join(tex, e.Name())); err == nil && string(got) == string(want) {
+	for name, want := range ents {
+		if got, err := os.ReadFile(filepath.Join(tex, name)); err == nil && string(got) == string(want) {
 			okc++
 		}
 	}

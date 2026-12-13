@@ -14,26 +14,22 @@ func TestMovesIni(t *testing.T) {
 	if got := applyMovesToIni(base, offlinePicks{}); got != base {
 		t.Fatal("default picks must leave the game ini exactly as shipped")
 	}
-	p := offlinePicks{Dunks: []int{49, 35, 36, 38, 33, 24, 11, 22, 19, 10, 25}}
+	p := offlinePicks{Dunks: []int{49, bonafideDunk, 36, 38, 33, 24, 11, 22, 19, 10, jamCity}}
 	got := applyMovesToIni(base, p)
-	if !strings.Contains(got, "042A5A7C 00310023") || got == base {
+	if !strings.Contains(got, "042A5A7C 00310027") || got == base {
 		t.Fatal("a dunk pick should change the first word")
 	}
-	bad := offlinePicks{Dunks: []int{89, 35, 36, 38, 33, 24, 11, 22, 19, 10, 25}} // a trick id in a dunk slot
+	bad := offlinePicks{Dunks: []int{89, bonafideDunk, 36, 38, 33, 24, 11, 22, 19, 10, jamCity}} // a trick id in a dunk slot
 	if applyMovesToIni(base, bad) != base {
 		t.Fatal("a wrong-kind pick should fall back to the default")
 	}
 }
 
-func TestCpuMaxIni(t *testing.T) {
-	b, _ := assetFS.ReadFile("assets/GNZE69.ini")
-	base := strings.TrimRight(string(b), "\r\n") + "\n"
-	got := applyMovesToIni(base, offlinePicks{CpuMax: true})
-	if !strings.Contains(got, "042C43FC 40400000") || !strings.HasSuffix(got, "CPU max (experimental)\n") {
-		t.Fatal("CPU max code missing or not enabled")
-	}
-	if strings.Index(got, "042C43FC") > strings.Index(got, "[Gecko_Enabled]") {
-		t.Fatal("code lines must sit before the enabled list")
+func TestPS2CpuIni(t *testing.T) {
+	got := string(gameIni(false))
+	i := strings.Index(got, "0403C2CC 418200A0")
+	if i < 0 || i > strings.Index(got, "[Gecko_Enabled]") || strings.Count(got, "$Kiing's Court GC - PS2 CPU") != 2 {
+		t.Fatal("PS2 CPU code missing or not enabled")
 	}
 }
 

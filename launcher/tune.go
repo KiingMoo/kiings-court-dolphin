@@ -64,32 +64,39 @@ func tuneDolphin() {
 	}
 }
 
-// installTexturePack copies the original Kiing's Court texture pack (rating bar colors) into Dolphin's custom
+// installTexturePack copies the Kiing's Court texture pack (rating bars, controller art) into Dolphin's custom
 // texture folder. Files are named after Dolphin's own dump names, so Dolphin swaps them in by itself.
 // The pack only holds our own recolored copies; nothing is read from the player's game here.
 func installTexturePack() {
 	dst := filepath.Join(dolphinHome(), "User", "Load", "Textures", "GNZE69")
-	ents, err := assetFS.ReadDir("assets/texpack")
-	if err != nil {
-		return
-	}
 	if os.MkdirAll(dst, 0o755) != nil {
 		return
 	}
-	for _, e := range ents {
-		if e.IsDir() {
-			continue
-		}
-		b, err := assetFS.ReadFile("assets/texpack/" + e.Name())
-		if err != nil {
-			continue
-		}
-		p := filepath.Join(dst, e.Name())
+	for name, b := range texturePack() {
+		p := filepath.Join(dst, name)
 		if old, err := os.ReadFile(p); err == nil && string(old) == string(b) {
 			continue
 		}
 		_ = os.WriteFile(p, b, 0o644)
 	}
+}
+
+// texturePack is every replacement texture by file name. The blue Xbox controller and Xbox button art
+// (assets/texpack_xbox) replace the PlayStation versions of the same textures.
+func texturePack() map[string][]byte {
+	out := map[string][]byte{}
+	for _, dir := range []string{"assets/texpack", "assets/texpack_xbox"} {
+		ents, err := assetFS.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+		for _, e := range ents {
+			if b, err := assetFS.ReadFile(dir + "/" + e.Name()); err == nil && !e.IsDir() {
+				out[e.Name()] = b
+			}
+		}
+	}
+	return out
 }
 
 // padLayoutVersion is bumped whenever the shipped controller layout changes.
