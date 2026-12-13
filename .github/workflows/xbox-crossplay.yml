@@ -1,0 +1,88 @@
+name: Xbox crossplay build (Mac + Linux)
+# Builds Dolphin from the same commit as the Xbox port, so NetPlay sees the same revision.
+# Test builds only: uploads artifacts, publishes no release.
+on:
+  workflow_dispatch:
+  push:
+    branches: [xbox-crossplay]
+
+env:
+  XBOX_REPO: danprice142/dolphin-uwp
+  XBOX_REF: "42368f31e47cda3e3e7d720a48f08683be428066"
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: kc }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.XBOX_REPO }}
+          ref: ${{ env.XBOX_REF }}
+          submodules: recursive
+          path: dolphin
+      - name: Apply Kiing's Court patch
+        working-directory: dolphin
+        run: git apply --whitespace=nowarn ../kc/patches/kiings-court-netplay.patch
+      - name: Dependencies
+        run: brew install cmake ninja pkgconf qt@6 sdl2 libusb ffmpeg || true
+      - name: Configure
+        working-directory: dolphin
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix qt@6)" \
+            -DENABLE_AUTOUPDATE=OFF -DENABLE_ANALYTICS=OFF -DENABLE_TESTS=OFF
+      - name: Build
+        working-directory: dolphin
+        run: cmake --build build -j 4
+      - name: Bundle
+        working-directory: dolphin
+        run: |
+          APP=$(find build -name Dolphin.app -maxdepth 4 | head -1)
+          "$(brew --prefix qt@6)/bin/macdeployqt" "$APP" || true
+          codesign --force --deep -s - "$APP"
+          mkdir -p ../out && ditto -c -k --keepParent "$APP" ../out/Dolphin-xbox-crossplay-mac.zip
+          git rev-parse HEAD > ../out/REVISION.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: xbox-crossplay-macos-arm64, path: out }
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: kc }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.XBOX_REPO }}
+          ref: ${{ env.XBOX_REF }}
+          submodules: recursive
+          path: dolphin
+      - name: Apply Kiing's Court patch
+        working-directory: dolphin
+        run: git apply --whitespace=nowarn ../kc/patches/kiings-court-netplay.patch
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config qt6-base-dev qt6-base-private-dev qt6-svg-dev \
+            libevdev-dev libudev-dev libasound2-dev libpulse-dev libbluetooth-dev libusb-1.0-0-dev \
+            libx11-dev libxi-dev libxrandr-dev libgl1-mesa-dev libegl1-mesa-dev \
+            libavcodec-dev libavformat-dev libavutil-dev libswscale-dev
+      - name: Configure
+        working-directory: dolphin
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLINUX_LOCAL_DEV=ON \
+            -DENABLE_AUTOUPDATE=OFF -DENABLE_ANALYTICS=OFF -DENABLE_TESTS=OFF
+      - name: Build
+        working-directory: dolphin
+        run: cmake --build build -j 4
+      - name: Collect
+        working-directory: dolphin
+        run: |
+          cp -r Data/Sys build/Binaries/
+          touch build/Binaries/portable.txt
+          mkdir -p ../out && tar -C build/Binaries -czf ../out/dolphin-xbox-crossplay-linux-x64.tar.gz .
+          git rev-parse HEAD > ../out/REVISION.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: xbox-crossplay-linux-x64, path: out }
