@@ -80,7 +80,7 @@ jobs:
       - name: Collect
         working-directory: dolphin
         run: |
-          cp -r Data/Sys build/Binaries/
+          rm -rf build/Binaries/Sys && cp -r Data/Sys build/Binaries/Sys
           touch build/Binaries/portable.txt
           mkdir -p ../out && tar -C build/Binaries -czf ../out/dolphin-xbox-crossplay-linux-x64.tar.gz .
           git rev-parse HEAD > ../out/REVISION.txt
