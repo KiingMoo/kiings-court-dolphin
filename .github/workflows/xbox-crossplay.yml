@@ -1,4 +1,4 @@
-name: Xbox crossplay build (Mac + Linux)
+name: Xbox crossplay build (Windows + Mac + Linux)
 # Builds Dolphin from the same commit as the Xbox port, so NetPlay sees the same revision.
 # Test builds only: uploads artifacts, publishes no release.
 on:
@@ -86,3 +86,34 @@ jobs:
           git rev-parse HEAD > ../out/REVISION.txt
       - uses: actions/upload-artifact@v4
         with: { name: xbox-crossplay-linux-x64, path: out }
+
+  windows:
+    runs-on: windows-2025-vs2026
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: kc }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.XBOX_REPO }}
+          ref: ${{ env.XBOX_REF }}
+          submodules: recursive
+          path: dolphin
+      - name: Apply Kiing's Court patch
+        shell: bash
+        working-directory: dolphin
+        run: git apply --whitespace=nowarn ../kc/patches/kiings-court-netplay.patch
+      - name: Configure
+        working-directory: dolphin
+        run: cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DENABLE_TESTS=OFF -DENABLE_AUTOUPDATE=OFF -DENABLE_ANALYTICS=OFF -DUSE_SYSTEM_LIBS=OFF
+      - name: Build
+        working-directory: dolphin
+        run: cmake --build build --config Release --parallel 4
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p out
+          cp -r dolphin/build/Binaries/* out/
+          touch out/portable.txt
+          git -C dolphin rev-parse HEAD > out/REVISION.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: xbox-crossplay-windows-x64, path: out }
