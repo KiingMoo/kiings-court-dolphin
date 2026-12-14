@@ -1,5 +1,8 @@
 name: play-download
-on: workflow_dispatch
+on:
+  push:
+    branches: [release-77]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
