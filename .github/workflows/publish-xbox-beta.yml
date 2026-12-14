@@ -1,0 +1,47 @@
+name: Publish Xbox Crossplay Beta
+on:
+  push:
+    branches: [publish-xbox-beta]
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  RUN_ID: "49267036144"
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the build (all three systems must pass)
+        run: gh run watch "$RUN_ID" --exit-status --interval 60 > /dev/null
+      - name: Download builds
+        run: |
+          for n in windows-x64 macos-arm64 linux-x64; do gh run download "$RUN_ID" -n "xbox-crossplay-$n" -D "in/$n"; done
+      - name: Package
+        run: |
+          set -e
+          mkdir -p dist
+          settings() {
+            mkdir -p "$1/User/Load/Textures/GNZE69"
+            cp -r xbox-beta/settings/. "$1/User/"
+            cp launcher/assets/texpack/*.png "$1/User/Load/Textures/GNZE69/"
+            cp xbox-beta/extra/README.txt "$1/"
+          }
+          settings in/windows-x64
+          (cd in/windows-x64 && zip -qr ../../dist/KiingsCourt-XboxCrossplay-Windows.zip .)
+          settings mac
+          cp "xbox-beta/extra/Start Kiings Court.command" mac/
+          chmod +x "mac/Start Kiings Court.command"
+          cp in/macos-arm64/Dolphin-xbox-crossplay-mac.zip dist/KiingsCourt-XboxCrossplay-Mac.zip
+          (cd mac && zip -qr ../dist/KiingsCourt-XboxCrossplay-Mac.zip .)
+          mkdir linux && tar -C linux -xzf in/linux-x64/dolphin-xbox-crossplay-linux-x64.tar.gz
+          settings linux
+          tar -C linux -czf dist/KiingsCourt-XboxCrossplay-Linux.tar.gz .
+          ls -l dist
+      - name: Release
+        run: |
+          gh release create xbox-crossplay-beta dist/* --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Xbox Crossplay Beta" --notes-file xbox-beta/extra/README.txt
