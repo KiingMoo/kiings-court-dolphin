@@ -24,7 +24,7 @@ jobs:
           GOFLAGS: -mod=vendor
         run: |
           mkdir -p ../out
-          GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui -s -w" -o ../out/kc-app-win.exe .
+          GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui" -o ../out/kc-app-win.exe .
           GOOS=darwin  GOARCH=arm64 go build -ldflags "-s -w" -o ../out/kc-app-mac .
           GOOS=linux   GOARCH=amd64 go build -ldflags "-s -w" -o ../out/kc-app-linux .
       - name: Write latest.json

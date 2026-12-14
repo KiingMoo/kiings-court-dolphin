@@ -770,11 +770,11 @@ body.shell #chip{display:flex;position:absolute;top:12px;right:22px;z-index:6;al
    <div class="kcards" id="onBtns">
     <div class="kcard c1" data-m="casual" data-s="1"><span class="tag">CASUAL</span><h3>1v1</h3><p>Regular teams. No pressure, pure hoops.</p><span class="go">Find match &rsaquo;</span></div>
     <div class="kcard c2" data-m="casual" data-s="2"><span class="tag">CASUAL</span><h3>2v2</h3><p>Team up. Four players, one court.</p><span class="go">Find match &rsaquo;</span></div>
-    <div class="kcard c3" data-m="ranked" data-s="1"><span class="tag">RANKED</span><h3>Ranked</h3><p>1v1. Win to climb the board.</p><span class="go">Find match &rsaquo;</span></div>
+    <div class="kcard c3" aria-disabled="true" style="opacity:.55;cursor:default"><span class="tag">COMING SOON</span><h3>Ranked</h3><p>Ranked play is on the way.</p><span class="go">Coming soon</span></div>
    </div>
    <div id="onFlow" hidden class="flow"><div class="radar"><i></i><i></i><i></i></div><div id="onVs" class="vs" hidden></div><div id="onNet" class="netq" hidden></div><p id="onMsg"></p><div id="onRep" class="rep" hidden><b>Scores are tracked for you</b><p id="rMsg">Just play. The final score is read from the game itself, so nobody types it in.</p></div><button class="btn" id="onCancel">Cancel</button></div>
   </div>
-  <div class="lb"><h4>Leaderboard</h4><div class="tabs" id="lbTabs"><button data-b="casual" class="on">Casual</button><button data-b="ranked">Ranked</button><button data-b="2v2">2v2</button></div><div id="lbRows"></div><p class="lbn" id="lbMine"></p></div>
+  <div class="lb"><h4>Leaderboard</h4><p class="lbn">Coming soon.</p><div hidden><div class="tabs" id="lbTabs"><button data-b="casual" class="on">Casual</button><button data-b="ranked">Ranked</button><button data-b="2v2">2v2</button></div><div id="lbRows"></div><p class="lbn" id="lbMine"></p></div></div>
  </div>
  <div class="olfoot"><button class="btn" id="onBack">&lsaquo; Back</button></div>
 </div></section>
@@ -806,7 +806,7 @@ body.shell #chip{display:flex;position:absolute;top:12px;right:22px;z-index:6;al
  <div class="srow"><div><b>Updates</b><small id="setUpd">Small updates will arrive inside this app. Nothing to download right now.</small></div></div>
  <div class="srow"><div><b>Version</b><small id="setVer"></small></div></div></div></section>
 <section class="screen" id="shelp" hidden><div class="spage hpage"><span class="chipv">Kiing's Court &middot; Help</span><h2>How online works</h2>
- <h4>Play online</h4><p>Pick Casual, Ranked or 2v2 and press Find match. The app finds an opponent and opens the game for you. The first player hosts; the second joins automatically.</p>
+ <h4>Play online</h4><p>Pick Casual or 2v2 and press Find match. The app finds an opponent and opens the game for you. The first player hosts; the second joins automatically.</p>
  <h4>When the game ends</h4><p>Close the game, then type the final score on both PCs. When both scores match, your rating and rep update.</p>
  <h4>Something broke?</h4><p>Open Settings, press Open next to Problem log, and send that file to Javon with a picture of the screen.</p></div></section>
 </main>

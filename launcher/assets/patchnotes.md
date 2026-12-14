@@ -2,7 +2,17 @@
 
 ## GameCube edition (Kiing's Court GC)
 
-### Next build (not released yet)
+### Build 77
+- Ranked mode and the leaderboard now say Coming soon.
+- The '96 Michael Jordan picture shows 96 again. Only the Wizards Michael Jordan shows 03.
+- Windows download: built with its program details left in, to cut down false virus warnings. Cleaner READ ME.
+
+### Build 76
+- Be a Legend: new wardrobe from the PS2 mod, team jerseys in the new designs, hoodies and ombre hair.
+- New shoes for NBA players, in their jersey colors, and a retro high-top in Be a Legend.
+- Ombre dark jerseys for the Pistons, 76ers and Suns.
+- 3D chrome logos and coins, and Xbox Series controller art and button labels.
+- LB+LT+RB is Bonafide's signature dunk.
 - Shot moves on your buttons: LT+RT Chainlink, LB+RB Rainbow, RB+RT Rainbow, LB+LT Whitewater.
 - RB+RT dunk is now Jam City.
 - Court floors now use the PS2 mod art: wood planks and clean lines (Philly: black asphalt with silver lines). Mosswood stays Midnight.

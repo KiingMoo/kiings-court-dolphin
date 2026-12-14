@@ -145,7 +145,7 @@ index 688ae6f..f5cd0f2 100644
 +    lf << std::time(nullptr) << " " << mode << " " << s << "\n";
 +  };
 +  Config::SetBaseOrCurrent(Config::NETPLAY_TRAVERSAL_CHOICE, std::string("traversal"));
-+  Config::SetBaseOrCurrent(Config::NETPLAY_USE_INDEX, false);
++  Config::SetBaseOrCurrent(Config::NETPLAY_USE_INDEX, mode == "host");
 +  // Same-network players cannot reach each other through the traversal server, so the host always also
 +  // listens on a fixed port, and a joiner on the same network connects straight to the host's LAN address.
 +  Config::SetBaseOrCurrent(Config::NETPLAY_LISTEN_PORT, static_cast<u16>(2626));

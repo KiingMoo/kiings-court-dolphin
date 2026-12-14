@@ -37,7 +37,7 @@ type offlinePicks struct {
 	Dunks   []int                `json:"dunks"`
 	Tricks  []int                `json:"tricks"`
 	// WhiteBall records that this save has already been moved to the white ball.
-	WhiteBall bool `json:"whiteBall"`
+	WhiteBall bool `json:"whiteBall2"`
 	// MidnightMoss records that this save has already been moved to the Midnight Mosswood.
 	MidnightMoss bool `json:"midnightMoss"`
 	// JamCityDunk records that saved moves have already been given Jam City on RB+RT.
@@ -99,7 +99,7 @@ func loadPicks() offlinePicks {
 		}
 		p.BonafideDunk = true
 	}
-	// The ball is white from this version on. Saves made before that move to it once; a later pick is kept.
+	// The ball is white for everyone. Saves move to it once more (some had another ball saved); a later pick is kept.
 	if p.Ball == "" || !p.WhiteBall {
 		p.Ball = defaultBall
 		p.WhiteBall = true
