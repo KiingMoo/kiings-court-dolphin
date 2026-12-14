@@ -109,6 +109,7 @@ func main() {
 		go func() {
 			tuneDolphin()
 			defer writeSetupCheck()
+			refreshCopy()
 			// bring the game copy up to date (ratings, looks) now, unless a game is already running
 			if g := gameCopy(); g != "" && atomic.LoadInt32(&dolphinUp) == 0 {
 				if err := applyPicks(g); err != nil {

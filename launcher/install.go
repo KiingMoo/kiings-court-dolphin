@@ -220,6 +220,7 @@ func doInstall(c Choice) error {
 			return err
 		}
 		patched = out
+		markCopyBuild()
 		if aerr := applyPicks(out); aerr != nil {
 			logf("picks: %v", aerr)
 		}

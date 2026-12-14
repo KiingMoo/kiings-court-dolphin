@@ -17,7 +17,7 @@ import (
 // project's "music-packs" release and unpacked into appRoot()/musicpacks/<pack>/.
 const packBase = "https://github.com/KiingMoo/kiings-court-dolphin/releases/download/music-packs/"
 
-var packNames = map[string]bool{"copyright-free": true, "2026-mix": true}
+var packNames = map[string]bool{"copyright-free": true}
 
 var packBusy atomic.Int32
 

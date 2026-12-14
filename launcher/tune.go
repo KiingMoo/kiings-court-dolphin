@@ -100,7 +100,7 @@ func texturePack() map[string][]byte {
 }
 
 // padLayoutVersion is bumped whenever the shipped controller layout changes.
-const padLayoutVersion = "3"
+const padLayoutVersion = "4"
 
 // installPadLayout gives every player (Windows, Mac and Linux) Kiing's exact controller layout. It is written when the
 // layout version changes, or whenever port 1 has no buttons mapped at all (a fresh or reset Dolphin). A layout the

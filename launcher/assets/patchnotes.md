@@ -3,6 +3,12 @@
 ## GameCube edition (Kiing's Court GC)
 
 ### Build 77
+- Be a Legend: tops, shorts, socks, sleeves and headbands now come in matching color sets.
+- New shoes for the street characters.
+- Everyone's ball is switched to white once. You can still pick another.
+- The controller layout and the "Kiings Court" profile are set up automatically.
+- Your game copy is made again after this update. Give it a minute after opening before you press Play.
+- The 2026 Mix is no longer offered as a download.
 - Ranked mode and the leaderboard now say Coming soon.
 - The '96 Michael Jordan picture shows 96 again. Only the Wizards Michael Jordan shows 03.
 - Windows download: built with its program details left in, to cut down false virus warnings. Cleaner READ ME.
