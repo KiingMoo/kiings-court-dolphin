@@ -25,6 +25,12 @@ jobs:
       - name: Apply Kiing's Court patch
         working-directory: dolphin
         run: git apply --whitespace=nowarn ../kc/patches/kiings-court-netplay.patch
+      - name: Match the Xbox app's version ID
+        shell: bash
+        working-directory: dolphin
+        run: |
+          sed -i.bak 's/${DOLPHIN_WC_REVISION}/8b7f6a29e9e4b3f8e426554e855bfdb5515e55a7/' Source/Core/Common/scmrev.h.in
+          grep -q 8b7f6a29e9e4b3f8e426554e855bfdb5515e55a7 Source/Core/Common/scmrev.h.in
       - name: Dependencies
         run: brew install cmake ninja pkgconf qt@6 sdl2 libusb ffmpeg || true
       - name: Configure
@@ -62,6 +68,12 @@ jobs:
       - name: Apply Kiing's Court patch
         working-directory: dolphin
         run: git apply --whitespace=nowarn ../kc/patches/kiings-court-netplay.patch
+      - name: Match the Xbox app's version ID
+        shell: bash
+        working-directory: dolphin
+        run: |
+          sed -i.bak 's/${DOLPHIN_WC_REVISION}/8b7f6a29e9e4b3f8e426554e855bfdb5515e55a7/' Source/Core/Common/scmrev.h.in
+          grep -q 8b7f6a29e9e4b3f8e426554e855bfdb5515e55a7 Source/Core/Common/scmrev.h.in
       - name: Dependencies
         run: |
           sudo apt-get update
@@ -102,6 +114,12 @@ jobs:
         shell: bash
         working-directory: dolphin
         run: git apply --whitespace=nowarn ../kc/patches/kiings-court-netplay.patch
+      - name: Match the Xbox app's version ID
+        shell: bash
+        working-directory: dolphin
+        run: |
+          sed -i.bak 's/${DOLPHIN_WC_REVISION}/8b7f6a29e9e4b3f8e426554e855bfdb5515e55a7/' Source/Core/Common/scmrev.h.in
+          grep -q 8b7f6a29e9e4b3f8e426554e855bfdb5515e55a7 Source/Core/Common/scmrev.h.in
       - name: Configure
         working-directory: dolphin
         run: cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DENABLE_TESTS=OFF -DENABLE_AUTOUPDATE=OFF -DENABLE_ANALYTICS=OFF -DUSE_SYSTEM_LIBS=OFF
