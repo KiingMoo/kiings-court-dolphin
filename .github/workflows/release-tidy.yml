@@ -1,0 +1,17 @@
+name: release-tidy
+on:
+  push:
+    branches: [release-77]
+    paths: [.github/workflows/release-tidy.yml]
+permissions:
+  contents: write
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload xbox-crossplay-beta xbox-pack/Kiings-Court-Xbox-Settings-Pack.zip --clobber -R ${{ github.repository }}
+          gh release delete-asset music-packs 2026-mix.zip -y -R ${{ github.repository }}

@@ -21,7 +21,7 @@ jobs:
           curl -sL $B/kc-app-mac -o "m/KiingsCourtGC_Mac/Kiings Court GC.app/Contents/MacOS/KiingsCourtGC"
           chmod +x "m/KiingsCourtGC_Mac/Kiings Court GC.app/Contents/MacOS/KiingsCourtGC" m/KiingsCourtGC_Mac/*.command || true
           curl -sL $B/kc-app-linux -o l/KiingsCourtGC_Linux/kiings-court-gc; chmod +x l/KiingsCourtGC_Linux/kiings-court-gc
-          printf 'Run: ./kiings-court-gc  (needs Chrome, Chromium, Edge or Brave). You need your own NBA Street Vol. 2 GameCube game file.\n' > l/KiingsCourtGC_Linux/README.txt
+          printf 'The one-click installer does not work on Linux yet. Use the Linux file in the Xbox Crossplay Beta: https://github.com/KiingMoo/kiings-court-dolphin/releases/tag/xbox-crossplay-beta\n' > l/KiingsCourtGC_Linux/README.txt
           (cd w && zip -qr ../Kiings_Court_GC_Windows.zip .)
           (cd m && zip -qr ../Kiings_Court_GC_Mac.zip .)
           (cd l && tar czf ../Kiings_Court_GC_Linux.tar.gz .)
@@ -30,4 +30,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete play -y --cleanup-tag -R ${{ github.repository }} || true
-          gh release create play Kiings_Court_GC_Windows.zip Kiings_Court_GC_Mac.zip Kiings_Court_GC_Linux.tar.gz -R ${{ github.repository }} -t "Kiing's Court GC - Download" -n "Download for your system. Windows: unzip, run Kiings Court GC.exe. Mac (Apple silicon): unzip, open Start Kiings Court.command. Linux: extract and run kiings-court-gc. You need your own NBA Street Vol. 2 GameCube game file. After the first install the app updates itself."
+          gh release create play Kiings_Court_GC_Windows.zip Kiings_Court_GC_Mac.zip Kiings_Court_GC_Linux.tar.gz -R ${{ github.repository }} -t "Kiing's Court GC - Download" -n "Download for your system. Windows: unzip, run Kiings Court GC.exe. Mac (Apple silicon): unzip, open Start Kiings Court.command. Linux: the one-click installer does not work yet; use the Linux file in the Xbox Crossplay Beta release. You need your own NBA Street Vol. 2 GameCube game file. After the first install the app updates itself."
