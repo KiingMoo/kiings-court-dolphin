@@ -88,8 +88,16 @@ func applyMusic(f *os.File, fst map[string]isoFile, choice string) {
 	if strings.ContainsAny(choice, "/\\.") || (packNeedsConsent(choice) && !mixConsent()) {
 		return
 	}
-	renameSongs(f, fst, choice == "2026-mix")
 	stockDir := filepath.Join(appRoot(), "local", "music_stock")
+	restoreDiscFiles(f, fst, stockDir) // court music and titles from a pack: back to the game's own first
+	renameSongs(f, fst, false)
+	disc := map[string]string{}
+	if choice != "" && choice != "original" {
+		disc = packDiscFiles(packDir(choice), fst)
+		stockDiscFiles(f, fst, stockDir, disc)
+		defer writeDiscFiles(f, fst, stockDir, disc) // last, so a pack's own title file wins
+	}
+	renameSongs(f, fst, choice == "2026-mix")
 	if choice == "" || choice == "original" { // put the game's own songs back
 		ents, _ := os.ReadDir(stockDir)
 		for _, e := range ents {
@@ -131,6 +139,80 @@ func applyMusic(f *os.File, fst map[string]isoFile, choice string) {
 			f.WriteAt(out, fl.off)
 		}
 	}
+}
+
+// A pack may also carry whole game files under disc/<path in the game>: court (Interactive and Gamebreaker) music,
+// its titles. Each must be exactly the size of the file it replaces, and the game's own copy is kept to put back.
+func packDiscFiles(dir string, fst map[string]isoFile) map[string]string {
+	out := map[string]string{}
+	root := filepath.Join(dir, "disc")
+	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return nil
+		}
+		rel = strings.ToLower(filepath.ToSlash(rel))
+		if !strings.HasPrefix(rel, "music/") && rel != "cscripts/pathsong.cfg" && rel != "locale/xloc_fe.eus" {
+			return nil // music and song titles only: a pack can never change gameplay files
+		}
+		st, err := d.Info()
+		if fl, ok := fst[rel]; ok && err == nil && st.Size() == fl.size {
+			out[rel] = p
+		}
+		return nil
+	})
+	return out
+}
+
+func stockDiscFiles(f *os.File, fst map[string]isoFile, stockDir string, disc map[string]string) {
+	for rel := range disc {
+		sp := filepath.Join(stockDir, "disc", filepath.FromSlash(rel))
+		if st, err := os.Stat(sp); err == nil && st.Size() == fst[rel].size {
+			continue
+		}
+		cur := make([]byte, fst[rel].size)
+		if _, err := f.ReadAt(cur, fst[rel].off); err != nil {
+			continue
+		}
+		os.MkdirAll(filepath.Dir(sp), 0o755)
+		if err := os.WriteFile(sp+".tmp", cur, 0o644); err == nil {
+			os.Rename(sp+".tmp", sp)
+		}
+	}
+}
+
+// writeDiscFiles only replaces a file whose original was saved first.
+func writeDiscFiles(f *os.File, fst map[string]isoFile, stockDir string, disc map[string]string) {
+	for rel, p := range disc {
+		fl := fst[rel]
+		if st, err := os.Stat(filepath.Join(stockDir, "disc", filepath.FromSlash(rel))); err != nil || st.Size() != fl.size {
+			continue
+		}
+		if b, err := os.ReadFile(p); err == nil && int64(len(b)) == fl.size {
+			f.WriteAt(b, fl.off)
+		}
+	}
+}
+
+func restoreDiscFiles(f *os.File, fst map[string]isoFile, stockDir string) {
+	root := filepath.Join(stockDir, "disc")
+	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return nil
+		}
+		fl, ok := fst[filepath.ToSlash(rel)]
+		if b, err := os.ReadFile(p); ok && err == nil && int64(len(b)) == fl.size {
+			f.WriteAt(b, fl.off)
+		}
+		return nil
+	})
 }
 
 // musicHandler: GET lists the song packs found on this computer and the current choice; POST ?pick=<name|original> saves it and re-applies.

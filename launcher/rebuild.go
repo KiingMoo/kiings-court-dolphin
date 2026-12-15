@@ -13,14 +13,18 @@ import (
 
 func copyBuildFile() string { return filepath.Join(dataDir(), "copy_build.txt") }
 
-func markCopyBuild() { _ = os.WriteFile(copyBuildFile(), []byte(strconv.Itoa(appBuild)), 0o644) }
+// copyMark names the launcher that made a game copy. A test build has its own mark, so it remakes the copy
+// and its new art is not skipped over art that is already in there.
+func copyMark() string { return strconv.Itoa(appBuild) + testStamp }
+
+func markCopyBuild() { _ = os.WriteFile(copyBuildFile(), []byte(copyMark()), 0o644) }
 
 func refreshCopy() {
 	l := loadLast()
 	if l == nil || l.ISO == "" || l.Patched == "" || atomic.LoadInt32(&dolphinUp) != 0 {
 		return
 	}
-	if b, err := os.ReadFile(copyBuildFile()); err == nil && strings.TrimSpace(string(b)) == strconv.Itoa(appBuild) {
+	if b, err := os.ReadFile(copyBuildFile()); err == nil && strings.TrimSpace(string(b)) == copyMark() {
 		return
 	}
 	if _, err := os.Stat(l.ISO); err != nil {

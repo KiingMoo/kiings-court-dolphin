@@ -36,6 +36,8 @@ type offlinePicks struct {
 	Music   string               `json:"music"`
 	Dunks   []int                `json:"dunks"`
 	Tricks  []int                `json:"tricks"`
+	// PopBall records that this save has already been moved to Kiing's Black and White.
+	PopBall bool `json:"popBall2"`
 	// WhiteBall records that this save has already been moved to the white ball.
 	WhiteBall bool `json:"whiteBall2"`
 	// MidnightMoss records that this save has already been moved to the Midnight Mosswood.
@@ -60,7 +62,7 @@ var offMu sync.Mutex
 const lockDefaults = true
 
 // defaultBall is the ball a fresh install starts with, and the one everyone plays online.
-const defaultBall = "white"
+const defaultBall = "kiingbw"
 
 // midnightCourt is Mosswood's standard look: the "Midnight Blue" swatch of the court painter.
 var midnightCourt = courtPick{F: "#0d1b3d", L: "#e8eefc"}
@@ -99,9 +101,10 @@ func loadPicks() offlinePicks {
 		}
 		p.BonafideDunk = true
 	}
-	// The ball is white for everyone. Saves move to it once more (some had another ball saved); a later pick is kept.
-	if p.Ball == "" || !p.WhiteBall {
+	// Everyone gets Kiing's Black and White. Saves move to it once; a later pick is kept.
+	if p.Ball == "" || !p.PopBall {
 		p.Ball = defaultBall
+		p.PopBall = true
 		p.WhiteBall = true
 	}
 	if lockDefaults {

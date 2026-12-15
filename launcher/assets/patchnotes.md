@@ -2,6 +2,20 @@
 
 ## GameCube edition (Kiing's Court GC)
 
+### Build 78
+- Stamina (turbo) comes back a little faster: about 18 seconds instead of 20.
+- Online tab: "Play with Xbox (beta)" makes a cross-play copy from your own game on Windows and Mac. Xbox players need the new copy too.
+- CPU shoes fade to match the jersey or shorts, with paint drip on the Bulls, Mavericks, Rockets, Suns and Trail Blazers.
+- Street Legends start in a new matching look, Kiing's Fade.
+- A new continuous pre-dawn sky with the Milky Way, fitted so the corners of the box do not show.
+- Be a Legend team jerseys now match your new designs (dark are away, light are home), with matching fade shorts. Six blotchy street jerseys are fixed.
+- Court and Gamebreaker music can come from your own music pack.
+- Be a Legend and street characters: every outfit has its own colorway, with matching top and bottom, in three styles: solid, one-color fade and color-shift fade. Socks fade to match, and headbands fade too.
+- Shoes: new color-ups on the Be a Legend shoes, and more depth, stitching, perforations and shine on the NBA and street shoes.
+- New ball, Kiing's Black and White: black center, white sides, silver seams. Everyone is switched to it once. You can still pick another.
+- Bulls, Mavericks, Rockets, Suns and Trail Blazers have new home and away jerseys with ombre, paint drip and gold trim. White at home, dark on the road.
+- Dev Points pay more (Legendary / Medium / Easy): Gamebreaker 1 is 60 / 36 / 25 a make, Gamebreaker 2 is 105 / 56 / 36, the win bonus is 105 / 56 / 36 and the flat bonus is 165 / 140 / 125. Every trick-score award pays 15 more than before this change.
+
 ### Build 77
 - Be a Legend: tops, shorts, socks, sleeves and headbands now come in matching color sets.
 - New shoes for the street characters.

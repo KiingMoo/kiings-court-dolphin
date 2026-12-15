@@ -13,7 +13,7 @@ var mixSongNames = [][2]string{
 	{`Not In My House (Vol. 2 Exclusive)\nNelly `, `Paid in Full\nEric B. & Rakim`},
 	{`Choice is Yours\nBlack Sheep`, `Roc The Mic (Remix)\nNelly`},
 	{`Chief Rocka\nLords of the Underground`, `Scenario\nA Tribe Called Quest`},
-	{`Live on Stage (Remix)\nDilated Peoples`, `Ruff Ryders' Anthem\nDMX`},
+	{`Live on Stage (Remix)\nDilated Peoples`, `Air Force Ones\nNelly`},
 	{`Ride Wit Me\nMC Lyte`, `What We Do\nFreeway`},
 	{`Rock the Party\nBenzino`, `Ain't No Half-Steppin'`},
 	{`React\nErick Sermon feat: Redman`, `Jump\nKris Kross`},

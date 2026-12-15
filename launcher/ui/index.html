@@ -767,6 +767,12 @@ body.shell #chip{display:flex;position:absolute;top:12px;right:22px;z-index:6;al
   <div class="plate"><div class="ava">&#127936;</div><div><small>YOUR PLAYER NAME</small><input id="onName" maxlength="20" placeholder="Enter a name"></div><button class="btn" id="goRep" style="margin-left:6px">Rep &amp; rewards</button><div class="live"><i></i><b id="onN">&ndash;</b> online &middot; <b id="onQ">0</b> searching</div></div></div>
  <div class="olgrid">
   <div class="olmain">
+   <div id="xbCard" style="margin:0 0 14px;padding:16px 18px;border-radius:18px;background:linear-gradient(160deg,rgba(255,160,71,.16),rgba(255,255,255,.04));border:1px solid rgba(255,160,71,.35)">
+    <b style="font-size:17px">Play with Xbox (beta)</b>
+    <p style="margin:6px 0 10px;opacity:.85;font-size:13px">Builds a cross-play copy from your own game and sets up the matching Dolphin. Your single player copy is not changed.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="xbBuild">Build my game</button><button class="btn" id="xbOpen" hidden>Open cross-play Dolphin</button><button class="btn" id="xbShow" hidden>Show game file for Xbox</button></div>
+    <p id="xbMsg" style="margin:8px 0 0;font-size:13px"></p>
+   </div>
    <div class="kcards" id="onBtns">
     <div class="kcard c1" data-m="casual" data-s="1"><span class="tag">CASUAL</span><h3>1v1</h3><p>Regular teams. No pressure, pure hoops.</p><span class="go">Find match &rsaquo;</span></div>
     <div class="kcard c2" data-m="casual" data-s="2"><span class="tag">CASUAL</span><h3>2v2</h3><p>Team up. Four players, one court.</p><span class="go">Find match &rsaquo;</span></div>
@@ -1875,4 +1881,5 @@ b.onclick=function(){if(have){t.textContent='Updating...';fetch('/api/launcher/u
   bs.forEach(b=>b.onclick=()=>ask(b.dataset.k));ask();
 })();
 </script>
+<script>(function(){var $=function(i){return document.getElementById(i)},t;if(!$('xbCard'))return;function draw(j){$('xbMsg').textContent=j.msg||'';$('xbBuild').disabled=j.busy;$('xbBuild').textContent=j.ready?'Build again':'Build my game';$('xbOpen').hidden=!j.ready;$('xbShow').hidden=!j.ready;if(j.os!=='windows'&&j.os!=='darwin')$('xbCard').hidden=true;clearTimeout(t);if(j.busy)t=setTimeout(function(){go('status')},1500)}function go(a,m){fetch('/api/xbox/'+a,{method:m||'GET'}).then(function(r){return r.json()}).then(draw).catch(function(){})}$('xbBuild').onclick=function(){go('build','POST')};$('xbOpen').onclick=function(){go('open','POST')};$('xbShow').onclick=function(){go('show','POST')};go('status')})();</script>
 </body></html>

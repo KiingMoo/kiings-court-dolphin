@@ -86,6 +86,7 @@ func main() {
 	mux := http.NewServeMux()
 	fsrv := http.FileServer(http.FS(sub))
 	mux.HandleFunc("/api/prefs", prefsHandler)
+	registerXbox(mux)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
 			raw, err := uiFS.ReadFile("ui/index.html")
