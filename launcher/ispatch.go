@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 type kcpEntry struct {
@@ -172,8 +173,32 @@ func buildPatchedGame(src, dst string, kcp []byte, progress func(float64)) error
 	if err := out.Close(); err != nil {
 		return err
 	}
-	os.Remove(dst)
-	return os.Rename(tmp, dst)
+	return replaceFile(tmp, dst)
+}
+
+// replaceFile moves a freshly written file over an old one. On Windows the old game file can be held open for a
+// moment (Dolphin still shutting down, or antivirus scanning the new file), which made the final rename fail with
+// "Access is denied". So: try again for up to 30 seconds, moving the old copy out of the way if it cannot be deleted.
+func replaceFile(tmp, dst string) error {
+	var err error
+	for i := 0; i < 60; i++ {
+		os.Remove(dst)
+		if err = os.Rename(tmp, dst); err == nil {
+			return nil
+		}
+		if _, serr := os.Stat(dst); serr == nil {
+			aside := fmt.Sprintf("%s.old%d", dst, time.Now().UnixNano())
+			if os.Rename(dst, aside) == nil {
+				if err = os.Rename(tmp, dst); err == nil {
+					os.Remove(aside)
+					return nil
+				}
+			}
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	os.Remove(tmp)
+	return fmt.Errorf("could not finish the game copy (Windows still has the old file open; close Dolphin and any game window, then try again): %v", err)
 }
 
 var _ = bytes.Equal

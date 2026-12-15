@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -36,8 +37,8 @@ type offlinePicks struct {
 	Music   string               `json:"music"`
 	Dunks   []int                `json:"dunks"`
 	Tricks  []int                `json:"tricks"`
-	// PopBall records that this save has already been moved to Kiing's Black and White.
-	PopBall bool `json:"popBall2"`
+	// PopBall records that this save has already been moved to the Old School (ABA) ball.
+	PopBall bool `json:"popBall3"`
 	// WhiteBall records that this save has already been moved to the white ball.
 	WhiteBall bool `json:"whiteBall2"`
 	// MidnightMoss records that this save has already been moved to the Midnight Mosswood.
@@ -48,7 +49,13 @@ type offlinePicks struct {
 	HoneyDipDunk bool `json:"honeyDipDunk"`
 	// BonafideDunk: the plain Honey Dip on LB+LT+RB was replaced by Bonafide's signature dunk.
 	BonafideDunk bool `json:"bonafideDunk"`
-	// Sky is "" or "morning" (starry), "mixed" or "original".
+	// SigDunks: LB+RB Jordan, LT+RB The Doctor, LT+RT Nique became the defaults for everyone.
+	SigDunks bool `json:"sigDunks"`
+	// SigTricks: LB+LT+RB Biggie Little and LB+RB+RT Head Banger became the default tricks.
+	SigTricks bool `json:"sigTricks"`
+	// HigherDunks: LB+LT and LB+RT hold higher-level dunks instead of the plain ones.
+	HigherDunks bool `json:"higherDunks"`
+	// Sky is "" or "variety" (a different time of day on each court), "morning" (starry), "mixed" or "original".
 	Sky string `json:"sky"`
 }
 
@@ -62,7 +69,7 @@ var offMu sync.Mutex
 const lockDefaults = true
 
 // defaultBall is the ball a fresh install starts with, and the one everyone plays online.
-const defaultBall = "kiingbw"
+const defaultBall = "aba"
 
 // midnightCourt is Mosswood's standard look: the "Midnight Blue" swatch of the court painter.
 var midnightCourt = courtPick{F: "#0d1b3d", L: "#e8eefc"}
@@ -101,7 +108,25 @@ func loadPicks() offlinePicks {
 		}
 		p.BonafideDunk = true
 	}
-	// Everyone gets Kiing's Black and White. Saves move to it once; a later pick is kept.
+	if !p.SigDunks {
+		if len(p.Dunks) == len(defDunks) {
+			p.Dunks[6], p.Dunks[8], p.Dunks[9] = jordanDunk, doctorDunk, niqueDunk
+		}
+		p.SigDunks = true
+	}
+	if !p.SigTricks {
+		if len(p.Tricks) == len(defTricks) {
+			p.Tricks[1], p.Tricks[3] = biggieTrick, headBangerTrick
+		}
+		p.SigTricks = true
+	}
+	if !p.HigherDunks {
+		if len(p.Dunks) == len(defDunks) {
+			p.Dunks[5], p.Dunks[7] = mammaJamma, dunkalicious
+		}
+		p.HigherDunks = true
+	}
+	// Everyone gets the Old School (ABA) ball. Saves move to it once; a later pick is kept.
 	if p.Ball == "" || !p.PopBall {
 		p.Ball = defaultBall
 		p.PopBall = true
@@ -236,6 +261,9 @@ func applyPicksWith(game string, pk offlinePicks) (rerr error) {
 	if err := applyCourts(f, fst, pk); err != nil {
 		logf("courts: %v", err)
 	}
+	if err := applyHoops(f, fst); err != nil {
+		logf("hoops: %v", err)
+	}
 	if err := applySky(f, fst, pk.Sky); err != nil {
 		logf("sky: %v", err)
 	}
@@ -245,6 +273,8 @@ func applyPicksWith(game string, pk offlinePicks) (rerr error) {
 	if err := applyRatings(f, fst); err != nil {
 		logf("ratings: %v", err)
 	}
+	// Street 1 teams are shelved: the Choose Team grid only lists the NBA teams and Team Lunatics. See street1.go.
+	// if err := applyStreet1Teams(f, fst); err != nil { logf("street 1 teams: %v", err) }
 	if pk.FacesOn {
 		atomic.StoreInt32(&facesOn, 1)
 	} else {
@@ -500,7 +530,7 @@ func registerOffline(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("/api/offline/sky", func(w http.ResponseWriter, r *http.Request) {
 		p := loadPicks()
-		if m := r.URL.Query().Get("m"); m == "morning" || m == "mixed" || m == "original" {
+		if m := r.URL.Query().Get("m"); m == "mixed" || m == "original" || m == "variety" || slices.Contains(skySets, m) {
 			p.Sky = m
 			if err := savePicks(p); err != nil {
 				jsonOut(w, map[string]any{"error": err.Error()})
@@ -514,7 +544,7 @@ func registerOffline(mux *http.ServeMux) {
 			}
 		}
 		if p.Sky == "" {
-			p.Sky = "morning"
+			p.Sky = "variety"
 		}
 		jsonOut(w, map[string]any{"sky": p.Sky})
 	})

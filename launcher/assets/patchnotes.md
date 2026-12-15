@@ -2,6 +2,22 @@
 
 ## GameCube edition (Kiing's Court GC)
 
+### Next update (in testing)
+- The plain dunks on L1+L2 and L1+R2 are now higher-level dunks (Mamma Jamma and Dunkalicious).
+- New trick combos for every player: L1+R1+L2 = Biggie Little's trick, L1+R1+R2 = Head Banger. Hold the buttons, then press Trick.
+- New dunk combos for every player: L1+R1 = Michael Jordan's dunk, L2+R2 = Nique's dunk, R1+L2 = Dr. J's dunk (The Doctor). Hold the two buttons, then press Shoot near the rim.
+- Fixed: installing or rebuilding the game copy on Windows no longer fails with "Access is denied" when the old game file is still held open (it now retries for up to 30 seconds and moves the old file aside).
+- Courts no longer all sit at night: the default sky is now a different time of day on each court (mostly daytime: sunny, cloudy, desert, jungle, rainy, sunset, with a couple of nights: starry morning and northern lights; the same on every computer so online players match). Pick any one sky for every court on the Courts tab.
+- New outfit and shoe colorways across the whole rainbow (red, orange, yellow, green, teal, blue, indigo, violet, pink), plus darks, earth tones and white/black/silver/grey, with an even share of each. Street Legends keep their PS2 colors.
+- New backboards, rims and poles on every court, recolored to match each court (clean painted boards, tinted steel mesh boards, rims in the court's line color).
+- Uptown's floor is now as white as possible with black lines, one even color from end to end with the worn paint texture kept (the other courts keep their ombre).
+- Nine skies to pick from on the Courts tab: Starry morning, Sunny, Cloudy, Rainy, Sunset, Northern lights, Desert, Jungle and Space, plus "a different sky on each court".
+- Default ball is now the Old School Red White Blue ball, red, white and blue on every panel (saves move to it once; Kiing's Black and White is still in the ball shop).
+- Off da Heezy and Back 2 Papa (the backboard throws) now start at 2,000 style points, then halve with each chained use.
+- Street 1 characters (Takashi, Biggs, DJ, Drake, Magma, Alien, Yeti, Tiny, Skip) added with Street 1 ratings and sizes, stand-in faces and bodies. First version, in testing.
+- Magic Shaq (Orlando) is now the same player as Lakers Shaq: same face, skin, ratings, moves and portrait.
+- Stretch has 4 Power boxes. Trae Young is skin tone 2 and Bob Pettit is skin tone 1.
+
 ### Build 78
 - Stamina (turbo) comes back a little faster: about 18 seconds instead of 20.
 - Online tab: "Play with Xbox (beta)" makes a cross-play copy from your own game on Windows and Mac. Xbox players need the new copy too.

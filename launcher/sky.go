@@ -46,6 +46,35 @@ func scaleFace(src []byte, sw, sh, w, h int) []byte {
 	return encodeCMPR(out, w, h)
 }
 
+// skySets are the nine skies packed in assets/sky.bin, in order. "morning" is the starry pre-dawn sky.
+var skySets = []string{"morning", "sunny", "cloudy", "rainy", "sunset", "aurora", "desert", "jungle", "space"}
+
+// skyChoice gives the sky set one court gets for a mode, or -1 to keep the game's own. "variety" hands the
+// courts a different sky each, in order.
+func skyChoice(mode, key string, n int) int {
+	switch mode {
+	case "original":
+		return -1
+	case "mixed":
+		if cityCourts[key] {
+			return 0
+		}
+		return -1
+	case "variety", "":
+		return varietySkies[n%len(varietySkies)]
+	}
+	for i, k := range skySets {
+		if k == mode {
+			return i
+		}
+	}
+	return 0
+}
+
+// varietySkies: mostly daytime; only Mosswood (northern lights) and Soul in the Hole (stars) are night. Seattle (sunny) and Philly (cloudy) are always day.
+// Indexes are into skySets; one entry per court in courtDefs order, same on every computer so online players match.
+var varietySkies = []int{1, 6, 2, 5, 7, 1, 4, 0, 3, 2, 6}
+
 // cityCourts get the stars in the "mixed" sky; the others keep the game's own daytime.
 var cityCourts = map[string]bool{"center": true, "foster": true, "nycage": true, "philly": true, "rucker": true, "seattl": true}
 
@@ -59,7 +88,7 @@ func skyArt() ([]byte, error) {
 		return nil, err
 	}
 	all, err := io.ReadAll(r)
-	if err != nil || len(all) != 4*skySide+skyUp {
+	if err != nil || len(all) != len(skySets)*(4*skySide+skyUp) {
 		return nil, errors.New("sky art unreadable")
 	}
 	return all, nil
@@ -72,8 +101,10 @@ func applySky(f *os.File, fst map[string]isoFile, mode string) error {
 	if err != nil {
 		return err
 	}
-	for _, c := range courtDefs {
-		stars := mode != "original" && (mode != "mixed" || cityCourts[c.Key])
+	setSize := 4*skySide + skyUp
+	for ci, c := range courtDefs {
+		set := skyChoice(mode, c.Key, ci)
+		stars := set >= 0
 		c.Gsh = strings.TrimSuffix(c.Viv, ".viv") + "k.gsh"
 		offs := make([]int64, len(skyFaces))
 		var now, fit []byte
@@ -91,7 +122,7 @@ func applySky(f *os.File, fst map[string]isoFile, mode string) error {
 			}
 			now = append(now, b...)
 			size := face.w * face.h / 2
-			fit = append(fit, scaleFace(art[at:at+size], face.w, face.h, loc.w, loc.h)...)
+			fit = append(fit, scaleFace(art[max(set, 0)*setSize+at:max(set, 0)*setSize+at+size], face.w, face.h, loc.w, loc.h)...)
 			at += size
 		}
 		if len(fit) != len(now) {

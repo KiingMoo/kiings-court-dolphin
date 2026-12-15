@@ -11,9 +11,9 @@ import (
 // recolored to any floor/line pair by sliding each pixel between the old pair and the new one.
 
 type courtDef struct {
-	Key   string  `json:"key"`
-	Name  string  `json:"name"`
-	Viv   string  // file inside xf/
+	Key   string `json:"key"`
+	Name  string `json:"name"`
+	Viv   string // file inside xf/
 	Gsh   string
 	Tag   string
 	Floor string `json:"floor"`
@@ -38,7 +38,7 @@ var courtDefs = []courtDef{
 // courtStandard is the look a court gets when the player has not picked colors for it.
 var courtStandard = map[string]courtPick{
 	"rucker": {F: "#121214", L: "#ffc81e"}, // black with yellow lines
-	"forest": {F: "#123d29", L: "#f3e7c3"}, // Lincoln College: forest green with cream lines
+	"forest": {F: "#f7f7f3", L: "#0a0a0c"}, // Uptown: as white as possible with black lines
 }
 
 type courtPick struct {

@@ -33,6 +33,10 @@ func ombreFloor(rgb []byte, w, h int, key string, standard bool) []byte {
 	}
 	lum := func(r, g, b float64) float64 { return .3*r + .59*g + .11*b }
 	mid := math.Max(1, lum(base[0], base[1], base[2]))
+	lift := 0.85
+	if key == "forest" {
+		lift = 1.0 // Uptown is white: do not darken it
+	}
 	out := make([]byte, len(rgb))
 	copy(out, rgb)
 	for y := 0; y < h; y++ {
@@ -46,8 +50,13 @@ func ombreFloor(rgb []byte, w, h int, key string, standard bool) []byte {
 			}
 			t := math.Pow(math.Abs(float64(x)/float64(w-1)*2-1), 1.4)
 			grain := math.Min(1.4, math.Max(0.65, lum(p[0], p[1], p[2])/mid))
+			if key == "forest" {
+				// Uptown stays one even color with no fade toward the ends, but keeps most of the worn paint grain so it does not look flat
+				t = 0
+				grain = 1 + (grain-1)*0.6
+			}
 			for k := 0; k < 3; k++ {
-				c := math.Min(255, (base[k]*0.85*(1-t)+glow[k]*t)*grain)
+				c := math.Min(255, (base[k]*lift*(1-t)+glow[k]*t)*grain)
 				out[o+k] = byte(p[k]*(1-m) + c*m + 0.5)
 			}
 		}

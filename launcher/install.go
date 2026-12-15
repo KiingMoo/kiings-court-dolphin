@@ -186,7 +186,7 @@ func doInstall(c Choice) error {
 		tmpISO := ""
 		if filepath.Ext(low) == ".ciso" {
 			setDetail("Your game is a .ciso file. Unpacking a plain copy first. This takes a minute.")
-			tmpISO = filepath.Join(root, "unpacked.tmp.iso")
+			tmpISO = tmpISOName(root)
 			os.Remove(tmpISO)
 			if e := cisoToISO(c.ISO, tmpISO); e != nil {
 				os.Remove(tmpISO)
@@ -201,7 +201,7 @@ func doInstall(c Choice) error {
 			if tool == "" {
 				return errors.New("This Dolphin does not include its game converter, so your compressed game cannot get the new art. Pick a plain .iso or .ciso copy of the game instead.")
 			}
-			tmpISO = filepath.Join(root, "unpacked.tmp.iso")
+			tmpISO = tmpISOName(root)
 			os.Remove(tmpISO)
 			cmd := hidden(tool, "convert", "-i", c.ISO, "-o", tmpISO, "-f", "iso")
 			if outb, e := cmd.CombinedOutput(); e != nil {

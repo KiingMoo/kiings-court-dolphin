@@ -1,11 +1,13 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"time"
 )
 
 // A game copy made by an older build already holds that build's art, so newer art would be skipped.
@@ -16,6 +18,11 @@ func copyBuildFile() string { return filepath.Join(dataDir(), "copy_build.txt") 
 // copyMark names the launcher that made a game copy. A test build has its own mark, so it remakes the copy
 // and its new art is not skipped over art that is already in there.
 func copyMark() string { return strconv.Itoa(appBuild) + testStamp }
+
+// tmpISOName gives every conversion its own temp file, so two jobs (the background refresh and an install) never fight over one.
+func tmpISOName(root string) string {
+	return filepath.Join(root, fmt.Sprintf("unpacked.%d.tmp.iso", time.Now().UnixNano()))
+}
 
 func markCopyBuild() { _ = os.WriteFile(copyBuildFile(), []byte(copyMark()), 0o644) }
 
@@ -34,7 +41,7 @@ func refreshCopy() {
 	offMu.Lock()
 	defer offMu.Unlock()
 	root := filepath.Dir(l.Patched)
-	src, tmp := l.ISO, filepath.Join(root, "unpacked.tmp.iso")
+	src, tmp := l.ISO, tmpISOName(root)
 	out := l.Patched + ".new"
 	defer os.Remove(tmp)
 	defer os.Remove(out)
@@ -61,7 +68,7 @@ func refreshCopy() {
 		logf("update copy: %v", err)
 		return
 	}
-	if err := os.Rename(out, l.Patched); err != nil {
+	if err := replaceFile(out, l.Patched); err != nil {
 		logf("update copy: %v", err)
 		return
 	}

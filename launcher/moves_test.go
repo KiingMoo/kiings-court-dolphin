@@ -14,12 +14,12 @@ func TestMovesIni(t *testing.T) {
 	if got := applyMovesToIni(base, offlinePicks{}); got != base {
 		t.Fatal("default picks must leave the game ini exactly as shipped")
 	}
-	p := offlinePicks{Dunks: []int{49, bonafideDunk, 36, 38, 33, 24, 11, 22, 19, 10, jamCity}}
+	p := offlinePicks{Dunks: []int{49, bonafideDunk, 36, 38, 33, mammaJamma, jordanDunk, dunkalicious, doctorDunk, niqueDunk, jamCity}}
 	got := applyMovesToIni(base, p)
 	if !strings.Contains(got, "042A5A7C 00310027") || got == base {
 		t.Fatal("a dunk pick should change the first word")
 	}
-	bad := offlinePicks{Dunks: []int{89, bonafideDunk, 36, 38, 33, 24, 11, 22, 19, 10, jamCity}} // a trick id in a dunk slot
+	bad := offlinePicks{Dunks: []int{89, bonafideDunk, 36, 38, 33, mammaJamma, jordanDunk, dunkalicious, doctorDunk, niqueDunk, jamCity}} // a trick id in a dunk slot
 	if applyMovesToIni(base, bad) != base {
 		t.Fatal("a wrong-kind pick should fall back to the default")
 	}

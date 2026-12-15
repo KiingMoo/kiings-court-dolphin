@@ -134,7 +134,7 @@ func rebuildPatched(orig, out, root string) error {
 	tmp := ""
 	ext := filepath.Ext(low)
 	if ext == ".ciso" {
-		tmp = filepath.Join(root, "unpacked.tmp.iso")
+		tmp = tmpISOName(root)
 		os.Remove(tmp)
 		if e := cisoToISO(orig, tmp); e != nil {
 			os.Remove(tmp)
@@ -146,7 +146,7 @@ func rebuildPatched(orig, out, root string) error {
 		if tool == "" {
 			return errors.New("no Dolphin converter for a compressed game")
 		}
-		tmp = filepath.Join(root, "unpacked.tmp.iso")
+		tmp = tmpISOName(root)
 		os.Remove(tmp)
 		if outb, e := hidden(tool, "convert", "-i", orig, "-o", tmp, "-f", "iso").CombinedOutput(); e != nil {
 			os.Remove(tmp)
