@@ -154,6 +154,7 @@ func xboxSettings() error {
 	for _, s := range [][3]string{
 		{"General", "ISOPaths", "1"}, {"General", "ISOPath0", filepath.Dir(xboxGame())},
 		{"Core", "EnableCheats", "True"}, {"NetPlay", "TraversalChoice", "traversal"},
+		{"Interface", "OnScreenDisplayMessages", "False"}, {"Interface", "UsePanicHandlers", "False"},
 	} {
 		if err := setIni(ini, s[0], s[1], s[2]); err != nil {
 			return err
