@@ -31,7 +31,7 @@ jobs:
           GOOS=linux   GOARCH=amd64 go build -ldflags "-s -w" -o ../out/kc-app-linux .
       - name: Write latest.json
         env:
-          NOTES: ${{ github.event.inputs.notes || 'Tatum, Ray Allen, J.R. Smith and Celtics Bird; Jet Stream and Left No Right combos; same combos online and on Xbox; Xbox controller and rating colors on every platform'' }}
+          NOTES: ${{ github.event.inputs.notes || 'Tatum, Ray Allen, J.R. Smith and Celtics Bird; Jet Stream and Left No Right combos; same combos online and on Xbox; Xbox controller and rating colors on every platform' }}
         run: |
           BUILD=$(sed -n 's/.*appBuild = \([0-9]*\).*/\1/p' launcher/appupdate.go | head -1)
           B="https://github.com/${{ github.repository }}/releases/download/app"
