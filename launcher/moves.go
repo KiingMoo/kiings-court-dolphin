@@ -11,7 +11,7 @@ import (
 // ids (11 slots each, slot 0 = all four turbos, 1-4 = three turbos, 5-10 = two turbos). Defaults are Javon's PS2 picks.
 // The last dunk slot (RB+RT) is Jam City, a bigger dunk than that slot normally holds.
 var defDunks = []int{51, bonafideDunk, 36, 38, 33, jetStream, jordanDunk, dunkalicious, doctorDunk, niqueDunk, jamCity}
-var defTricks = []int{89, biggieTrick, 76, headBangerTrick, 87, 54, 56, 63, 59, 58, 65}
+var defTricks = []int{89, biggieTrick, 76, headBangerTrick, 88, 54, 56, 63, 59, 58, 65}
 
 // LB+LT+RB (L1+L2+R1) = Biggie Little's trick, LB+RB+RT (L1+R1+R2) = Head Banger.
 const biggieTrick, headBangerTrick = 78, 77
