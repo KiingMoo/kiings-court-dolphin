@@ -3,6 +3,8 @@
 ## GameCube edition (Kiing's Court GC)
 
 ### Next update (in testing)
+- Nuggets: J.R. Smith (#1, 6'6", 220 lb) replaces David Thompson, with his April 2026 face. His ratings are our own mix of a sharpshooting guard and an athletic dunker, because the April mod has none for him. Old School David Thompson is unchanged.
+- Dunks: L1+L2 is now Jet Stream (L1+R2 stays Dunkalicious).
 - Celtics: Jayson Tatum (#0) replaces Bob Cousy and Ray Allen (#20, skin tone 3) replaces Bill Russell, with their April 2026 faces and ratings. Old School Cousy and Russell are unchanged. The menu pictures for the two are cropped from their face maps until real photos are added.
 - Celtics Larry Bird now has the Old School Bird's face, skin tone and build (same way the Wizards Michael Jordan got his).
 - Online and Xbox: every online game and the Xbox file now use the standard dunk and trick combos, so no one's own Move Studio picks can make a match desync. Your own combos still apply offline.

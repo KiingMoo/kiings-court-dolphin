@@ -10,7 +10,7 @@ import (
 // Move Studio: the default dunk and trick for each button combo. The game keeps them as two small lists of move
 // ids (11 slots each, slot 0 = all four turbos, 1-4 = three turbos, 5-10 = two turbos). Defaults are Javon's PS2 picks.
 // The last dunk slot (RB+RT) is Jam City, a bigger dunk than that slot normally holds.
-var defDunks = []int{51, bonafideDunk, 36, 38, 33, mammaJamma, jordanDunk, dunkalicious, doctorDunk, niqueDunk, jamCity}
+var defDunks = []int{51, bonafideDunk, 36, 38, 33, jetStream, jordanDunk, dunkalicious, doctorDunk, niqueDunk, jamCity}
 var defTricks = []int{89, biggieTrick, 76, headBangerTrick, 87, 54, 56, 63, 59, 58, 65}
 
 // LB+LT+RB (L1+L2+R1) = Biggie Little's trick, LB+RB+RT (L1+R1+R2) = Head Banger.
@@ -24,8 +24,8 @@ const bonafideDunk = 39
 // Signature dunks on the two-button combos: LB+RB = Jordan, LT+RB (R1+L2) = The Doctor (Dr. J), LT+RT (L2+R2) = Nique.
 const jordanDunk, doctorDunk, niqueDunk = 44, 43, 47
 
-// The two plain two-turbo dunks (LB+LT, LB+RT) are now higher-level dunks: Mamma Jamma and Dunkalicious.
-const mammaJamma, dunkalicious = 27, 30
+// The two plain two-turbo dunks: LB+LT is Jet Stream, LB+RT is the higher-level Dunkalicious.
+const jetStream, mammaJamma, dunkalicious = 24, 27, 30
 
 const dunkTable, trickTable = 0x042A5A7C, 0x042A5A94
 
