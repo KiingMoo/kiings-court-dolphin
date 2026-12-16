@@ -2,8 +2,6 @@ name: publish-app
 # Builds the Kiing's Court GC launcher for Windows, Mac (Apple chip) and Linux and publishes it
 # to the "app" release, where every installed launcher checks for updates.
 on:
-  push:
-    branches: [release-77]
   workflow_dispatch:
     inputs:
       notes:
