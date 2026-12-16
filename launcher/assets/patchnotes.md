@@ -3,6 +3,7 @@
 ## GameCube edition (Kiing's Court GC)
 
 ### Next update (in testing)
+- Celtics: Jayson Tatum (#0) replaces Bob Cousy and Ray Allen (#20, skin tone 3) replaces Bill Russell, with their April 2026 faces and ratings. Old School Cousy and Russell are unchanged. The menu pictures for the two are cropped from their face maps until real photos are added.
 - Celtics Larry Bird now has the Old School Bird's face, skin tone and build (same way the Wizards Michael Jordan got his).
 - Online and Xbox: every online game and the Xbox file now use the standard dunk and trick combos, so no one's own Move Studio picks can make a match desync. Your own combos still apply offline.
 - Cross-play: the Xbox/PC/Mac cross-play game file now always holds the game's original songs, so every player and the Xbox have exactly the same game and cannot desync over music files.
