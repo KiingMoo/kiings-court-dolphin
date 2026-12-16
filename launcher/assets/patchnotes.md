@@ -3,6 +3,7 @@
 ## GameCube edition (Kiing's Court GC)
 
 ### Next update (in testing)
+- Cross-play: the Xbox/PC/Mac cross-play game file now always holds the game's original songs, so every player and the Xbox have exactly the same game and cannot desync over music files.
 - The plain dunks on L1+L2 and L1+R2 are now higher-level dunks (Mamma Jamma and Dunkalicious).
 - New trick combos for every player: L1+R1+L2 = Biggie Little's trick, L1+R1+R2 = Head Banger. Hold the buttons, then press Trick.
 - New dunk combos for every player: L1+R1 = Michael Jordan's dunk, L2+R2 = Nique's dunk, R1+L2 = Dr. J's dunk (The Doctor). Hold the two buttons, then press Shoot near the rim.

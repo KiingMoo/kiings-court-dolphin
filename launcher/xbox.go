@@ -131,7 +131,7 @@ func xboxBuild() error {
 	// The standard look for everyone, plus the player's own menu music when that song pack is already on this
 	// computer (it is never downloaded here). The Xbox gets this same file, so both sides hold the same songs.
 	pk := canonicalPicks()
-	music := xboxMusic()
+	music := "" // the cross-play file always holds the game's original songs, so every player and the Xbox hold the same game
 	pk.Music = music
 	if err := applyPicksWith(xboxGame(), pk); err != nil {
 		return err
