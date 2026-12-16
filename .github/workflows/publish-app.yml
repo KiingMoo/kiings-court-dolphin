@@ -2,6 +2,8 @@ name: publish-app
 # Builds the Kiing's Court GC launcher for Windows, Mac (Apple chip) and Linux and publishes it
 # to the "app" release, where every installed launcher checks for updates.
 on:
+  push:
+    branches: [release-77]
   workflow_dispatch:
     inputs:
       notes:
@@ -29,7 +31,7 @@ jobs:
           GOOS=linux   GOARCH=amd64 go build -ldflags "-s -w" -o ../out/kc-app-linux .
       - name: Write latest.json
         env:
-          NOTES: ${{ github.event.inputs.notes || 'Rainbow and neutral colorways, sunny skies, Old School ball, new hoops, Jordan, Dr. J and Nique dunks, white Uptown, install fix' }}
+          NOTES: ${{ github.event.inputs.notes || 'Cross-play now always uses the original songs; Xbox settings pack matches the PC (same moves, everything unlocked)' }}
         run: |
           BUILD=$(sed -n 's/.*appBuild = \([0-9]*\).*/\1/p' launcher/appupdate.go | head -1)
           B="https://github.com/${{ github.repository }}/releases/download/app"

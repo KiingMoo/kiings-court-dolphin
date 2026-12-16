@@ -1,4 +1,4 @@
-# Puts the current Xbox settings pack on the cross-play release.
+# Puts the current Xbox settings pack on the cross-play release (build 80).
 name: release-tidy
 on:
   push:
