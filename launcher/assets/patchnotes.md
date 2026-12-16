@@ -3,6 +3,7 @@
 ## GameCube edition (Kiing's Court GC)
 
 ### Next update (in testing)
+- Celtics Larry Bird now has the Old School Bird's face, skin tone and build (same way the Wizards Michael Jordan got his).
 - Online and Xbox: every online game and the Xbox file now use the standard dunk and trick combos, so no one's own Move Studio picks can make a match desync. Your own combos still apply offline.
 - Cross-play: the Xbox/PC/Mac cross-play game file now always holds the game's original songs, so every player and the Xbox have exactly the same game and cannot desync over music files.
 - The plain dunks on L1+L2 and L1+R2 are now higher-level dunks (Mamma Jamma and Dunkalicious).
