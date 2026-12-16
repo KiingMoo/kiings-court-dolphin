@@ -37,7 +37,11 @@ func playGame(mode, unlock string) (bool, string, error) {
 	if mode != "single" {
 		unlockAll = true
 	}
-	if err := writeGameIni(dolphinHome(), unlockAll); err != nil {
+	write := writeGameIni
+	if mode != "single" {
+		write = writeGameIniStd // online: standard move combos for everyone, so no one's own picks cause a desync
+	}
+	if err := write(dolphinHome(), unlockAll); err != nil {
 		return false, "", err
 	}
 	boot := l.ISO

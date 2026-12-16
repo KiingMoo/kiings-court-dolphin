@@ -16,13 +16,26 @@ const unlockName = "Kiing's Court GC - unlock everything"
 const unlockSection = "\n[ActionReplay]\n$" + unlockName + "\n02377AA0 000DFFFF\n\n[ActionReplay_Enabled]\n$" + unlockName + "\n"
 
 // gameIni is the Kiing's Court game settings, with or without the unlock code.
-func gameIni(unlock bool) []byte {
+func gameIni(unlock bool) []byte { return gameIniWith(unlock, loadPicks()) }
+
+// gameIniWith builds the game's code file with the given move picks. Online and Xbox games pass empty picks, so every
+// player gets the standard dunk and trick combos and no one's own Move Studio picks can make a match desync.
+func gameIniWith(unlock bool, pk offlinePicks) []byte {
 	b, _ := assetFS.ReadFile("assets/GNZE69.ini")
-	s := applyMovesToIni(strings.TrimRight(string(b), "\r\n")+"\n", loadPicks())
+	s := applyMovesToIni(strings.TrimRight(string(b), "\r\n")+"\n", pk)
 	if unlock {
 		s += unlockSection
 	}
 	return []byte(s)
+}
+
+// writeGameIniStd writes the code file with the standard (default) move combos, for online play and the Xbox.
+func writeGameIniStd(dolphinDir string, unlock bool) error {
+	d := filepath.Join(dolphinDir, "User", "GameSettings")
+	if err := os.MkdirAll(d, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(d, "GNZE69.ini"), gameIniWith(unlock, offlinePicks{}), 0o644)
 }
 
 func writeGameIni(dolphinDir string, unlock bool) error {

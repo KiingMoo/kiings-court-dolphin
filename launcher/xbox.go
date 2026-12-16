@@ -159,7 +159,7 @@ func xboxSettings() error {
 			return err
 		}
 	}
-	if err := writeGameIni(xboxDir(), true); err != nil {
+	if err := writeGameIniStd(xboxDir(), true); err != nil {
 		return err
 	}
 	tex := filepath.Join(user, "Load", "Textures", "GNZE69")
